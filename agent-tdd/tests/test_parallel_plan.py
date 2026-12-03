@@ -592,6 +592,15 @@ class MergeWaveTests(unittest.TestCase):
             self.assertEqual(out["merged"], [])
             self.assertEqual([(q["slice"], q["reason"]) for q in out["requeue"]], [(2, "empty")])
 
+    def test_branch_sharing_a_tags_name_is_judged_as_the_branch(self):
+        with tempfile.TemporaryDirectory() as d:
+            base = self.repo(d)
+            vcs(d, "tag", "x", base)
+            self.branch(d, "x", {"b.txt": "2\n"})
+            r = self.run_mw(d, base, "2=x")
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertEqual([m["slice"] for m in json.loads(r.stdout)["merged"]], [2])
+
     def test_contract_slice_may_touch_its_shared_files_but_others_may_not(self):
         tasks = ("# Tasks\n\n" + slice_md(1, "c", kind="contract", files="a.txt", shared="b.txt")
                  + slice_md(2, "f", deps="Slice 1", files="a.txt", shared="b.txt"))
@@ -714,7 +723,6 @@ class ReplanCliTests(unittest.TestCase):
 
 class BlockedBriefReplanTests(unittest.TestCase):
     def tasks(self):
-        s = pp.parse(replan_tasks())
         md = replan_tasks().replace("## Slice 3: two\n\n**Kind:** feature", "## Slice 3: two\n\n**Blocked:** needs schema\n**Kind:** feature", 1)
         return md
 
@@ -753,6 +761,28 @@ class BlockedBriefReplanTests(unittest.TestCase):
         p, _, _ = self.run_cli("brief", "--base", BASE_SHA, "--slice", "3", "--out-dir", d, md=self.tasks())
         self.assertEqual(p.returncode, 1)
         self.assertIn("Blocked", p.stderr)
+
+    def test_brief_refuses_a_dependent_of_a_blocked_slice(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(lambda: __import__("shutil").rmtree(d, ignore_errors=True))
+        p, _, _ = self.run_cli("brief", "--base", BASE_SHA, "--slice", "6", "--out-dir", d, md=self.tasks())
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("Blocked", p.stderr)
+
+    def test_replan_rejects_a_done_slice_that_is_still_marked_blocked(self):
+        p, _, _ = self.run_cli("replan", "--done", "1", "2", "3", md=self.tasks())
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("Blocked", p.stderr)
+
+    def test_brief_on_duplicate_slice_numbers_fails_cleanly(self):
+        md = replan_tasks() + slice_md(2, "dup", deps="Slice 1", files="a/dup.py")
+        d = tempfile.mkdtemp()
+        self.addCleanup(lambda: __import__("shutil").rmtree(d, ignore_errors=True))
+        p, _, _ = self.run_cli("brief", "--base", BASE_SHA, "--wave", "0", "--out-dir", d,
+                               md=pp.stamp(md, {1: 0}))
+        self.assertNotEqual(p.returncode, 0)
+        self.assertNotIn("Traceback", p.stderr)
+        self.assertIn("duplicate", p.stderr)
 
     def test_contract_brief_lists_shared_files_as_editable(self):
         md = "# Tasks\n\n" + slice_md(1, "c", kind="contract", files="c.py", shared="hooks.json")

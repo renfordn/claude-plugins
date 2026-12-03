@@ -410,6 +410,8 @@ def replan(slices, done, width=4, isolate_high_risk=False):
     for n in done:
         if n not in by:
             raise ValueError(f"unknown slice {n}")
+        if re.search(r"^\*\*Blocked:\*\*", by[n].get("body", ""), re.M):
+            raise ValueError(f"Slice {n} is done but still marked **Blocked:**; remove the marker")
         late = [d for d in by[n]["depends_on"] if d not in done]
         if late:
             raise ValueError(f"Slice {n} cannot be done before its dependencies: "
@@ -493,20 +495,23 @@ def merge_wave(slices, base, branches, repo="."):
         raise RuntimeError(f"HEAD is not the pre-wave sha {base}; merge-wave must start from it")
     if git("status", "--porcelain").stdout.strip():
         raise RuntimeError("working tree is not clean")
+    refs = {}
     for n, branch in branches.items():
-        if git("rev-parse", "--verify", "--quiet", f"{branch}^{{commit}}").returncode != 0:
+        local = f"refs/heads/{branch}"
+        refs[n] = local if git("rev-parse", "--verify", "--quiet", local).returncode == 0 else branch
+        if git("rev-parse", "--verify", "--quiet", f"{refs[n]}^{{commit}}").returncode != 0:
             raise RuntimeError(f"Slice {n}: branch {branch!r} does not exist; nothing was merged")
     merged, requeue = [], []
     for n in sorted(branches, key=_key):
-        s, branch = by[n], branches[n]
-        if git("rev-list", "--count", f"{base}..{branch}").stdout.strip() == "0":
+        s, branch, ref = by[n], branches[n], refs[n]
+        if git("rev-list", "--count", f"{base}..{ref}").stdout.strip() == "0":
             requeue.append({"slice": n, "branch": branch, "reason": "empty", "files": []})
             continue
-        bad = verify_branch(base, branch, sorted(_editable(s)), repo)
+        bad = verify_branch(base, ref, sorted(_editable(s)), repo)
         if bad:
             requeue.append({"slice": n, "branch": branch, "reason": "outside-owned", "files": sorted(bad)})
             continue
-        m = git("merge", "--no-ff", "-m", f"Merge slice {n}: {s['title']}", branch)
+        m = git("merge", "--no-ff", "-m", f"Merge slice {n}: {s['title']}", ref)
         if m.returncode != 0:
             git("merge", "--abort")
             requeue.append({"slice": n, "branch": branch, "reason": "conflict", "files": []})
@@ -609,7 +614,11 @@ def _cmd_brief(a, slices):
         print(f"brief failed: {e}", file=sys.stderr)
         return 2
     good = [s for s in slices if s["number"] is not None]
-    _set_aside = set(sum(_blocked_closure(_index(good)), []))
+    try:
+        _set_aside = set(sum(_blocked_closure(_index(good)), []))
+    except ValueError as e:
+        print(f"brief failed: {e}", file=sys.stderr)
+        return 2
     if a.slice_id is not None:
         want = [s for s in good if s["number"] == _num(a.slice_id)]
         if not want:

@@ -1,6 +1,11 @@
 <!-- TDD-SKIP -->
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-03
+
+### Fixed
+- `merge-wave` resolves a branch name to `refs/heads/<name>` first, so a branch sharing a tag's name is judged as the branch. `brief` fails with a `brief failed:` message (exit 2) on duplicate slice numbers instead of a traceback. `replan` rejects a done slice that still carries `**Blocked:**` (remove the marker), so `brief` can no longer silently drop a wave `replan --write` scheduled.
+
 ## [0.10.0] - 2026-12-03
 
 ### Added
