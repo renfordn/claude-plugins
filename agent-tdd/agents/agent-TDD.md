@@ -237,8 +237,8 @@ plain-text response, same markers and sections, and never only through a hand-ba
 3. **Validation.** Before implementing, check every slice is within size, the dependency graph
    is acyclic and complete (no slice uses another's code without declaring it), every feature
    slice depends on the prep slices for its files and comes after them, and every ordered step
-   traces to something in research or existing code. Fix what you can by re-slicing, at most
-   3 rounds; escalate what you can't.
+   traces to something in research or existing code. With `Parallel: on` also run `parallel_plan.py analyze` and re-slice per design-spec-mode.md.
+   Fix what you can by re-slicing, at most 3 rounds; escalate what you can't.
 4. **Risk tiers.** `high-risk` when design.md's risks name the slice's files, it's a schema
    migration, breaking API change or security-sensitive change, it spans independent modules,
    or its behavior is hard to pin in a test. Otherwise `standard`.

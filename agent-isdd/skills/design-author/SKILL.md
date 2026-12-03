@@ -109,6 +109,8 @@ Move forward only when all of the following are true:
 - requirement coverage is explicit
 - architecture or code touchpoints are named, grounded in `research-consolidator`'s design_findings
 - interfaces or contracts that change are described
+- `Parallelism Seams` names the independent units, what must land first as a contract, and the
+  shared files to keep out of parallel slices (or says "single module, serial")
 - edge-case handling is documented
 - validation strategy is credible
 - key tradeoffs are visible
@@ -161,6 +163,7 @@ active) before the Design Spec is constructed, so they travel with `design_md`; 
   research cache path: `research/cache.md`)
 - scope mapping back to approved requirements
 - architecture or code touchpoints
+- `Parallelism Seams` (independent units, contract-first interfaces, shared files)
 - data contracts and interfaces
 - states, flows, and edge-case handling
 - validation strategy

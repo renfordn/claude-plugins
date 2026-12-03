@@ -1,6 +1,21 @@
 <!-- TDD-SKIP -->
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-03
+
+### Added
+- `parallel_plan.py analyze <tasks.md> [--width N] [--json]`: critical path, average and maximum wave width, `slack_waves` (waves beyond the dependency minimum), every slice held back with its reason (`width`, `alone`, `conflict`) and the files forcing serial order. `parallel-delivery.md` preflight step 5 shows it to the user before workers spawn.
+
+- `parallel_plan.py brief <tasks.md> --base SHA (--slice N | --wave N) --out-dir DIR [--summaries FILE.json] [--red-test N=PATH]`: writes one worker brief per slice (owned files, base commit, `tdd_check` lines, report markers, the slice as tasks.md states it, only that slice's file summaries, the test-author's Red test) and prints JSON with each slice's `model`, brief `file` and a one-line spawn `prompt`, so the lead no longer composes N long prompts by hand. A `high-risk` slice is never given `haiku`.
+- `parallel_plan.py merge-wave <tasks.md> <pre_wave_sha> --branch N=BRANCH ...`: for each slice in slice order, checks the branch against the slice's Files plus Test Files from tasks.md (a contract slice may also touch its Shared Files), then `git merge --no-ff`. Prints `merged` / `requeue` JSON (`outside-owned`, `conflict` with a clean `git merge --abort`); exit 1 when anything is re-queued, 2 when HEAD is not the pre-wave sha, the tree is dirty or a slice is unknown.
+- `parallel_plan.py replan <tasks.md> --done N... [--width N] [--isolate-high-risk] [--json] [--write]`: reassesses the remaining slices between waves. Done slices leave the dependency and file-conflict graph, a `**Blocked:**` slice and its dependents are set aside, and the rest is re-levelled (ready now, remaining waves, Wave changes, remaining critical path); `--write` restamps only the remaining slices. `parallel-delivery.md` §5 "Reassess between waves" (also covers serial runs: offer waves when two or more slices become ready).
+- tasks.md optional `**Model Tier:** haiku | sonnet | opus` (`tasks-schema.json` `model_tier`).
+### Changed
+- Task slicing with `Parallel: on` runs `parallel_plan.py analyze` after the three Ralph loops and re-slices (inside the same 3 rounds) when `slack_waves > 0` or `conflict_paths` is non-empty: shared edits move into a `contract` slice, large slices split along design.md's `Parallelism Seams` (`references/design-spec-mode.md`, one line in `agents/agent-TDD.md`).
+- `parallel-delivery.md`: workers are spawned from `brief` output, a wave is merged with `merge-wave`, and each worker is reviewed and committed as its report arrives instead of after the whole wave has reported.
+- `parallel_plan.py waves`: `high-risk` slices now share a wave with independent slices (contract and validation slices still run alone); `--isolate-high-risk` restores the old one-per-wave behaviour. The lead spawns `test-author` for a wave's high-risk slices alongside that wave's standard workers, then starts each high-risk worker as its Red test returns.
+- `parallel_plan.py waves`: ready slices are taken longest-dependency-chain first, so a width cap delays slices with the least work behind them; wave members are still listed in slice order.
+
 ## [0.9.2] - 2026-11-22
 
 ### Fixed

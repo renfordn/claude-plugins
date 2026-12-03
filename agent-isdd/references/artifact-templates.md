@@ -241,6 +241,13 @@ the calling skill (see `references/ux-conventions.md`).
 - <Module or boundary 1>: <change summary>
 - <Module or boundary 2>: <change summary>
 
+## Parallelism Seams
+
+- Independent units: <modules or files that can be built and tested separately, one line each>
+- Land first (contract): <shared types, interfaces or fixtures every unit builds against>
+- Shared files: <registries, manifests, hooks.json, `__init__.py` that several units would edit, and how to avoid a shared edit>
+- Or: "single module, serial" when the work cannot be split
+
 ## Data Contracts And Interfaces
 
 - Interface: <name>

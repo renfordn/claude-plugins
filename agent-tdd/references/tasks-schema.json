@@ -59,6 +59,11 @@
             "enum": ["unit", "extend", "integration", "e2e"],
             "description": "Cheapest test level that catches this behavior's failure. extend = add a case to an existing (parametrized) test rather than a new test. Omitted means unit."
           },
+          "model_tier": {
+            "type": ["string", "null"],
+            "enum": ["haiku", "sonnet", "opus", null],
+            "description": "Model for this slice's worker. Omitted means sonnet. haiku only for a mechanical standard slice (rename, config or doc-like edit, one file, no new logic); a high-risk slice always runs on sonnet or above."
+          },
           "parallel_group": {
             "type": ["string", "null"],
             "description": "Slices sharing a group have disjoint files and no dependency path between them, so they can be implemented and tested side by side."

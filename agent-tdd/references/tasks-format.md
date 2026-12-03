@@ -34,6 +34,7 @@ Add only when they apply; slices without them stay valid.
 - `**Shared Files:**` files touched but not exclusively owned (hooks.json, conftest.py, manifests, `__init__.py`); slices sharing a file must not run in the same wave.
 - `**UI:** true` marks a slice that changes UI: its Red must be an E2E test in the repo's harness (`references/slice-discipline.md` §4).
 - `**Blocked:** <reason>` is written by the lead for a slice that reported `<!--AGENT-TDD-BLOCKED-->`; the lead then skips it and its dependents by hand, using the `parallel_plan.py waves` output (the script is unchanged).
+- `**Model Tier:** haiku | sonnet | opus` the worker's model; default `sonnet`. Use `haiku` only for a mechanical `standard` slice (rename, config or doc-like edit, one file, no new logic); `parallel_plan.py brief` raises a `high-risk` slice to `sonnet`.
 - `**Wave:**` integer >= 0, written by a script, never by hand.
 
 ## Design Spec report fields
@@ -47,4 +48,4 @@ between use the slice report format.
 
 ## Parallel mode
 
-With `Parallel: on`, every slice lists owned Files, Test Files, Shared Files and Depends On; shared interfaces go in `contract` slices. `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/parallel_plan.py" check <tasks.md>` verifies disjointness and `... waves --write <tasks.md>` writes each slice's Wave. The `slicing_complete` report then carries the wave table and the caller fans slices out per `references/parallel-delivery.md`. A worker's slice report also carries `<!--SLICE-ID: N-->` (after the PHASE line) so hooks key evidence and review gates per slice.
+With `Parallel: on`, every slice lists owned Files, Test Files, Shared Files and Depends On; shared interfaces go in `contract` slices. `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/parallel_plan.py" check <tasks.md>` verifies disjointness and `... waves --write <tasks.md>` writes each slice's Wave. The `slicing_complete` report then carries the wave table and the caller fans slices out per `references/parallel-delivery.md`. `... replan <tasks.md> --done <ids>` reassesses the remaining slices between waves (`references/parallel-delivery.md` §5); with `--write` it restamps only those. A worker's slice report also carries `<!--SLICE-ID: N-->` (after the PHASE line) so hooks key evidence and review gates per slice.

@@ -56,6 +56,18 @@ Agent-tdd validates via three Ralph Loops (at most 3 re-slicing rounds in total,
 2. **Dependency Correctness** — acyclic, no hidden dependencies.
 3. **Research-to-Implementation Traceability** — steps match cache, constraints respected.
 
+### Parallelism check (`Parallel: on`)
+
+After the three loops pass, run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/parallel_plan.py" analyze <tasks.md>`.
+`slack_waves > 0`, or any file in `conflict_paths`, means the plan is narrower than its dependencies
+need. Re-slice (inside the same 3 rounds), using design.md's `Parallelism Seams` as the guide:
+- a file in `conflict_paths` (registry, manifest, hooks.json, `__init__.py`): move that edit into
+  one `contract` slice that lands first, or give each slice its own new file that the contract registers;
+- a long critical path through one large slice: split it along the seams so the parts own disjoint Files;
+- `width` holds are expected; `alone` holds come from contract and validation slices, so keep those few.
+
+A plan that stays serial because the design is serial is valid: say so in the `slicing_complete` report.
+
 ## Readiness Check & Escalation
 
 Before proceeding to per-slice implementation, `agent-TDD` itself emits a **Readiness Check**

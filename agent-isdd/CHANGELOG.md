@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-03
+
+### Added
+- design.md template gains a `Parallelism Seams` section (independent units, what lands first as a contract, shared files to keep out of parallel slices, or "single module, serial"). `design-author` lists it in Required Output and the Design Gate, so agent-TDD's slicing can produce disjoint-file slices that run side by side under `/agent-tdd:tdd-parallel`.
+
 ## [0.6.7] - 2026-11-22
 
 ### Changed
