@@ -573,9 +573,40 @@ class MergeWaveTests(unittest.TestCase):
             self.assertEqual(self.run_mw(d, base, "9=w-a").returncode, 2)
             self.assertEqual(self.run_mw(d, base, "nonsense").returncode, 2)
 
+    def test_unknown_branch_aborts_before_anything_is_merged(self):
+        with tempfile.TemporaryDirectory() as d:
+            base = self.repo(d)
+            self.branch(d, "w-a", {"a.txt": "2\n"})
+            r = self.run_mw(d, base, "1=w-a", "2=w-typo")
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+            self.assertEqual(vcs(d, "rev-parse", "HEAD").strip(), base)
+            self.assertIn("w-typo", r.stderr)
 
-if __name__ == "__main__":
-    unittest.main()
+    def test_branch_without_commits_is_requeued_not_merged(self):
+        with tempfile.TemporaryDirectory() as d:
+            base = self.repo(d)
+            vcs(d, "branch", "w-empty", "main")
+            r = self.run_mw(d, base, "2=w-empty")
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+            out = json.loads(r.stdout)
+            self.assertEqual(out["merged"], [])
+            self.assertEqual([(q["slice"], q["reason"]) for q in out["requeue"]], [(2, "empty")])
+
+    def test_contract_slice_may_touch_its_shared_files_but_others_may_not(self):
+        tasks = ("# Tasks\n\n" + slice_md(1, "c", kind="contract", files="a.txt", shared="b.txt")
+                 + slice_md(2, "f", deps="Slice 1", files="a.txt", shared="b.txt"))
+        with tempfile.TemporaryDirectory() as d:
+            base = self.repo(d)
+            self.branch(d, "w-c", {"b.txt": "2\n"})
+            r = self.run_mw(d, base, "1=w-c", tasks=tasks)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        with tempfile.TemporaryDirectory() as d:
+            base = self.repo(d)
+            self.branch(d, "w-f", {"b.txt": "2\n"})
+            r = self.run_mw(d, base, "2=w-f", tasks=tasks)
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+            self.assertEqual(json.loads(r.stdout)["requeue"][0]["reason"], "outside-owned")
+
 
 
 def replan_tasks():
@@ -679,3 +710,59 @@ class ReplanCliTests(unittest.TestCase):
         p, _ = self.run_cli("--done", "3")
         self.assertEqual(p.returncode, 1)
         self.assertTrue(p.stderr)
+
+
+class BlockedBriefReplanTests(unittest.TestCase):
+    def tasks(self):
+        s = pp.parse(replan_tasks())
+        md = replan_tasks().replace("## Slice 3: two\n\n**Kind:** feature", "## Slice 3: two\n\n**Blocked:** needs schema\n**Kind:** feature", 1)
+        return md
+
+    def run_cli(self, *args, md):
+        d = tempfile.mkdtemp()
+        self.addCleanup(lambda: __import__("shutil").rmtree(d, ignore_errors=True))
+        tasks = Path(d) / "tasks.md"
+        tasks.write_text(md)
+        p = subprocess.run([sys.executable, str(SCRIPT), *args[:1], str(tasks), *args[1:]],
+                           capture_output=True, text=True)
+        return p, tasks, d
+
+    def test_replan_write_clears_stamps_of_blocked_and_skipped_slices(self):
+        md = self.tasks()
+        self.assertIn("**Blocked:** needs schema", md)
+        md = pp.stamp(md, {1: 0, 2: 1, 3: 2, 4: 2, 5: 2, 6: 3})
+        p, tasks, _ = self.run_cli("replan", "--done", "1", "2", "--write", md=md)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        by = {s["number"]: s["wave"] for s in pp.parse(tasks.read_text())}
+        self.assertIsNone(by[3])
+        self.assertIsNone(by[6])
+        self.assertEqual((by[1], by[2]), (0, 1))
+        self.assertEqual((by[4], by[5]), (2, 2))
+
+    def test_brief_wave_skips_blocked_slices_and_their_dependents(self):
+        md = pp.stamp(self.tasks(), {1: 0, 2: 1, 3: 2, 4: 2, 5: 2, 6: 2})
+        d = tempfile.mkdtemp()
+        self.addCleanup(lambda: __import__("shutil").rmtree(d, ignore_errors=True))
+        p, _, _ = self.run_cli("brief", "--base", BASE_SHA, "--wave", "2", "--out-dir", d, md=md)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual([b["slice"] for b in json.loads(p.stdout)], [4, 5])
+
+    def test_brief_single_blocked_slice_is_refused(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(lambda: __import__("shutil").rmtree(d, ignore_errors=True))
+        p, _, _ = self.run_cli("brief", "--base", BASE_SHA, "--slice", "3", "--out-dir", d, md=self.tasks())
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("Blocked", p.stderr)
+
+    def test_contract_brief_lists_shared_files_as_editable(self):
+        md = "# Tasks\n\n" + slice_md(1, "c", kind="contract", files="c.py", shared="hooks.json")
+        txt = pp.brief_text(pp.parse(md)[0], BASE_SHA)
+        self.assertIn("Owned files (edit only these): c.py, hooks.json", txt)
+        md = "# Tasks\n\n" + slice_md(1, "c", kind="contract", files="c.py", shared="hooks.json")
+        md += slice_md(2, "f", deps="Slice 1", files="f.py", shared="hooks.json")
+        txt = pp.brief_text(pp.parse(md)[1], BASE_SHA)
+        self.assertIn("Owned files (edit only these): f.py\n", txt)
+
+
+if __name__ == "__main__":
+    unittest.main()

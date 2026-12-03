@@ -33,7 +33,7 @@ Add only when they apply; slices without them stay valid.
 - `**Test Files:**` test files the slice owns exclusively.
 - `**Shared Files:**` files touched but not exclusively owned (hooks.json, conftest.py, manifests, `__init__.py`); slices sharing a file must not run in the same wave.
 - `**UI:** true` marks a slice that changes UI: its Red must be an E2E test in the repo's harness (`references/slice-discipline.md` §4).
-- `**Blocked:** <reason>` is written by the lead for a slice that reported `<!--AGENT-TDD-BLOCKED-->`; the lead then skips it and its dependents by hand, using the `parallel_plan.py waves` output (the script is unchanged).
+- `**Blocked:** <reason>` is written by the lead for a slice that reported `<!--AGENT-TDD-BLOCKED-->`; the lead then skips it and its dependents: `parallel_plan.py replan` sets them aside and `brief` refuses them.
 - `**Model Tier:** haiku | sonnet | opus` the worker's model; default `sonnet`. Use `haiku` only for a mechanical `standard` slice (rename, config or doc-like edit, one file, no new logic); `parallel_plan.py brief` raises a `high-risk` slice to `sonnet`.
 - `**Wave:**` integer >= 0, written by a script, never by hand.
 

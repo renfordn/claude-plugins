@@ -65,7 +65,7 @@ first, so a width cap or a file conflict delays the slices with the least work b
    "do not commit", and `<!--SLICE-ID: N-->` plus BASE, WORKTREE, BRANCH in the report.
    Concurrent worktree creation can race ("failed to read .../worktrees/<x>/commondir"); if a
    spawn fails that way, retry that one spawn once.
-   A worker reporting `<!--AGENT-TDD-BLOCKED-->` (no phase marker) is not reviewed or merged: the lead writes `**Blocked:** <reason>` into tasks.md for it and manually skips it and every slice depending on it (using the `parallel_plan.py waves` output), continues the independent slices, and asks the user about it at the end. The lead also asks about any `bypass` label a worker's report surfaces (`references/slice-discipline.md` §3).
+   A worker reporting `<!--AGENT-TDD-BLOCKED-->` (no phase marker) is not reviewed or merged: the lead writes `**Blocked:** <reason>` into tasks.md for it (`replan` then sets it and every slice depending on it aside, and `brief` will not brief them), continues the independent slices, and asks the user about it at the end. The lead also asks about any `bypass` label a worker's report surfaces (`references/slice-discipline.md` §3).
 3. Each worker stops at `green_pause` with its changes uncommitted. Handle each worker the moment
    its notification arrives (spawn its reviewer, relay findings, commit), not after the whole wave
    has reported: a slow worker must not hold up the review of a finished one. For each, the lead:
@@ -94,7 +94,7 @@ There is no Red/Green, no commit, no merge, and no verify-branch.
    from tasks.md; a contract slice may also touch its Shared Files), then `git merge --no-ff`.
    It prints `{"merged": [...], "requeue": [...]}` and exits 1 when anything is re-queued. A branch
    that touches other files (`outside-owned`) is not merged; one that conflicts
-   (`conflict`) is `git merge --abort`ed cleanly. Re-queue each listed slice alone (dependents move to a later
+   (`conflict`) is `git merge --abort`ed cleanly; a branch with no commits (`empty`, the worker was not committed) is not merged either. A branch that does not exist stops the command before anything is merged (exit 2). Re-queue each listed slice alone (dependents move to a later
    wave). Exit 2 means a precondition failed (HEAD moved, dirty tree, unknown slice): fix it, nothing was merged.
 2. The older manual form is still valid for one slice: `parallel_plan.py verify-branch <pre_wave_sha> <branch> --owned <file> ...`
    (each file its own argv; zsh does not word-split `$FILES`) then `git merge --no-ff <branch>`.

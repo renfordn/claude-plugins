@@ -4,6 +4,7 @@
 ## [0.10.0] - 2026-12-03
 
 ### Added
+- `merge-wave` requeues a branch with no commits (`empty`) and exits 2 before merging anything when a branch does not exist; `brief` skips `**Blocked:**` slices and their dependents; a contract slice's brief lists its Shared Files as editable; `replan --write` clears the stamps of blocked and skipped slices.
 - `parallel_plan.py analyze <tasks.md> [--width N] [--json]`: critical path, average and maximum wave width, `slack_waves` (waves beyond the dependency minimum), every slice held back with its reason (`width`, `alone`, `conflict`) and the files forcing serial order. `parallel-delivery.md` preflight step 5 shows it to the user before workers spawn.
 
 - `parallel_plan.py brief <tasks.md> --base SHA (--slice N | --wave N) --out-dir DIR [--summaries FILE.json] [--red-test N=PATH]`: writes one worker brief per slice (owned files, base commit, `tdd_check` lines, report markers, the slice as tasks.md states it, only that slice's file summaries, the test-author's Red test) and prints JSON with each slice's `model`, brief `file` and a one-line spawn `prompt`, so the lead no longer composes N long prompts by hand. A `high-risk` slice is never given `haiku`.

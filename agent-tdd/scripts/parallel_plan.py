@@ -162,6 +162,27 @@ def _touched(s):
     return _owned(s) | set(s["shared_files"])
 
 
+def _editable(s):
+    """Files a worker may edit: owned Files + Test Files; a contract slice also its Shared Files."""
+    return _owned(s) | (set(s["shared_files"]) if s["kind"] == "contract" else set())
+
+
+def _blocked_closure(by, done=()):
+    """(blocked, skipped): slices carrying **Blocked:** and everything that depends on them."""
+    done = set(done)
+    blocked = sorted((n for n in by if n not in done
+                      and re.search(r"^\*\*Blocked:\*\*", by[n].get("body", ""), re.M)), key=_key)
+    out = set(blocked)
+    grew = True
+    while grew:
+        grew = False
+        for n in by:
+            if n not in done and n not in out and any(d in out for d in by[n]["depends_on"]):
+                out.add(n)
+                grew = True
+    return blocked, sorted(out - set(blocked), key=_key)
+
+
 def _pconflict(a, b):
     if a == b:
         return True
@@ -393,16 +414,8 @@ def replan(slices, done, width=4, isolate_high_risk=False):
         if late:
             raise ValueError(f"Slice {n} cannot be done before its dependencies: "
                              + ", ".join(f"Slice {d}" for d in late))
-    blocked = sorted((n for n in by if n not in done and re.search(r"^\*\*Blocked:\*\*", by[n].get("body", ""), re.M)), key=_key)
-    out = set(blocked)
-    grew = True
-    while grew:
-        grew = False
-        for n in by:
-            if n not in done and n not in out and any(d in out for d in by[n]["depends_on"]):
-                out.add(n)
-                grew = True
-    skipped = sorted(out - set(blocked), key=_key)
+    blocked, skipped = _blocked_closure(by, done)
+    out = set(blocked) | set(skipped)
     live = set(by) - set(done) - out
     rest = [dict(by[n], depends_on=[d for d in by[n]["depends_on"] if d in live])
             for n in sorted(live, key=_key)]
@@ -438,7 +451,7 @@ def _model(s):
 def brief_text(s, base, summaries=None, red_test=None):
     """The worker's complete Slice Spec for slice s: parallel rules, then the slice as tasks.md states it."""
     n, title = s["number"], s["title"]
-    owned = sorted(_owned(s))
+    owned = sorted(_editable(s))
     lines = [f"# Worker brief: Slice {n}: {title}", "",
              f"You are the agent-TDD worker for Slice {n} in an isolated worktree. This file is your complete "
              "Slice Spec. Follow agent-TDD's Red-Green-Refactor workflow and slice discipline.", "",
@@ -480,11 +493,16 @@ def merge_wave(slices, base, branches, repo="."):
         raise RuntimeError(f"HEAD is not the pre-wave sha {base}; merge-wave must start from it")
     if git("status", "--porcelain").stdout.strip():
         raise RuntimeError("working tree is not clean")
+    for n, branch in branches.items():
+        if git("rev-parse", "--verify", "--quiet", f"{branch}^{{commit}}").returncode != 0:
+            raise RuntimeError(f"Slice {n}: branch {branch!r} does not exist; nothing was merged")
     merged, requeue = [], []
     for n in sorted(branches, key=_key):
         s, branch = by[n], branches[n]
-        owned = sorted(_owned(s) | (set(s["shared_files"]) if s["kind"] == "contract" else set()))
-        bad = verify_branch(base, branch, owned, repo)
+        if git("rev-list", "--count", f"{base}..{branch}").stdout.strip() == "0":
+            requeue.append({"slice": n, "branch": branch, "reason": "empty", "files": []})
+            continue
+        bad = verify_branch(base, branch, sorted(_editable(s)), repo)
         if bad:
             requeue.append({"slice": n, "branch": branch, "reason": "outside-owned", "files": sorted(bad)})
             continue
@@ -591,17 +609,22 @@ def _cmd_brief(a, slices):
         print(f"brief failed: {e}", file=sys.stderr)
         return 2
     good = [s for s in slices if s["number"] is not None]
+    _set_aside = set(sum(_blocked_closure(_index(good)), []))
     if a.slice_id is not None:
         want = [s for s in good if s["number"] == _num(a.slice_id)]
         if not want:
             print(f"Slice {a.slice_id} not found in {a.tasks}", file=sys.stderr)
+            return 1
+        if want[0]["number"] in _set_aside:
+            print(f"Slice {a.slice_id} is Blocked or depends on a Blocked slice", file=sys.stderr)
             return 1
     else:
         if not any(s["wave"] is not None for s in good):
             print("no Wave stamps in tasks.md: run `parallel_plan.py waves <tasks.md> --write` first",
                   file=sys.stderr)
             return 1
-        want = [s for s in good if s["wave"] == a.wave and s["kind"] != "validation"]
+        want = [s for s in good if s["wave"] == a.wave and s["kind"] != "validation"
+                and s["number"] not in _set_aside]
     os.makedirs(a.out_dir, exist_ok=True)
     out = []
     for s in want:
@@ -713,6 +736,8 @@ def main(argv=None):
         if a.write:
             wave_of = {s["number"]: s["wave"] for s in slices if s["wave"] is not None}
             wave_of.update({n: r["next_wave"] + i for i, w in enumerate(r["waves"]) for n in w})
+            for n in r["blocked"] + r["skipped"]:
+                wave_of.pop(n, None)
             new = stamp(text, wave_of)
             if new != text:
                 with open(a.tasks, "w") as fh:
