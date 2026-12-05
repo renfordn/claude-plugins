@@ -1,6 +1,9 @@
 <!-- TDD-SKIP -->
 ## [Unreleased]
 
+### Added
+- `hooks/skill_creator_nudge.py` (PostToolUse Write/Edit): after a session edits a `skills/<name>/SKILL.md` or `agents/<name>.md`, it tells the session to run the skill-creator skill on that file before finishing the slice. Once per session per file; fails open. Each Claude Projects thread now runs skill-creator without being asked.
+
 ## [0.10.1] - 2026-12-03
 
 ### Fixed
