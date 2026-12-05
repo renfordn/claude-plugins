@@ -95,7 +95,7 @@ design.md, research/cache.md, pre-fetched file summaries, recap.md).
    - **Auto-advance.** When a slice finishes (review passed, `refactor_complete`) and control is back
      with you (a direct run, or a lead between waves), start the next ready slice in the same turn; never end the turn to wait for "go slice N". End it only for a blocker, a
      user decision or a blocking review finding, and set `Workflow Status: Blocked` with a Pause Reason.
-     `stop_check` blocks a stop while a slice is ready.
+     `stop_check` blocks a stop while a slice is ready (not for a `Wave`-stamped parallel plan).
    - If report indicates implementation started (serial run): log handoff in `recap.md`, set
      `Workflow Status: Complete`. For a parallel run, do this only after the lead's
      `all_slices_complete` (see step 8)

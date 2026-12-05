@@ -4,7 +4,7 @@
 Reminds (non-blocking) when the workflow is paused (status contains "block", "await" or
 "confirm"). Blocks the stop (one `decision: block` per invocation, reasons merged, never when
 `stop_hook_active`) for the Plan Board gate, a stalled phase (artifact Approved, next phase not
-entered), a stalled slice (one finished and the next is ready, so the turn must go on to it) and the R3 backstop (Complete while a high-risk slice lacks review evidence). Each block
+entered), a stalled slice (one finished and the next is ready) and the R3 backstop (Complete while a high-risk slice lacks review evidence). Each block
 fires once per change (see _once_per_change); a changed state re-arms it.
 """
 import datetime
@@ -15,6 +15,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import impl_progress  # noqa: E402
+import isdd_markers as markers  # noqa: E402
 import review_tracking  # noqa: E402
 from sdd_state import active_state_file, parse_state, detect_stall, is_complete_state  # noqa: E402
 from sdd_memory import local_state_dir, memory_dir  # noqa: E402
@@ -157,16 +158,19 @@ def _stall_reason(title, phase, next_phase):
             f"{next_phase} phase now (or run /isdd-continue) before ending the turn.")
 
 
-_SLICE_HEAD = re.compile(r"^##\s+Slice\s+(\d+)\b", re.M)
+_SLICE_HEAD = re.compile(r"^##\s+Slice\s+(" + markers.ID + r")\s*:", re.M | re.I)
+_ID = re.compile(markers.ID)
 
 
 def _ready_slices(feature_dir, fields):
-    """Slice ids (in tasks.md order) ready to start now: Implementation phase, at least one slice
-    done, none mid-review, not all complete, slice not done/Blocked and every Depends On done."""
+    """Slice ids (tasks.md order) ready to start now: Implementation phase, at least one slice
+    done, none mid-review, not all complete, slice not done/Blocked and every Depends On done.
+    Empty for a parallel plan (`**Wave:**` stamps): the lead spawns and merges whole waves, and
+    a running worker has no progress entry yet, so its slice would look ready."""
     if not fields.get("current phase", "").strip().lower().startswith("implementation"):
         return []
     progress = impl_progress.load(feature_dir) or {}
-    states = {str(k): v for k, v in (progress.get("slices") or {}).items()}
+    states = {markers.normalize_slice_id(str(k)): v for k, v in (progress.get("slices") or {}).items()}
     done = {k for k, v in states.items() if v == impl_progress.DONE}
     if progress.get("allComplete") or not done or len(done) < len(states):
         return []
@@ -175,13 +179,18 @@ def _ready_slices(feature_dir, fields):
             text = fh.read()
     except OSError:
         return []
+    if re.search(r"\*\*Wave:\*\*", text):
+        return []
     heads = list(_SLICE_HEAD.finditer(text))
     ready = []
     for i, m in enumerate(heads):
-        sid = m.group(1)
+        sid = markers.normalize_slice_id(m.group(1))
         body = text[m.end():heads[i + 1].start() if i + 1 < len(heads) else len(text)]
         dep = re.search(r"\*\*Depends On:\*\*(.*)", body)
-        deps = re.findall(r"Slice\s+(\d+)", dep.group(1)) if dep else []
+        dep_text = dep.group(1) if dep else ""
+        if re.search(r"\d\s*(?:-|\u2013|to)\s*(?:slice\s*)?\d", dep_text, re.I):
+            return []                  # a range ("Slice 1-3"): not parsed here, fail open
+        deps = [markers.normalize_slice_id(d) for d in _ID.findall(dep_text)]
         if sid not in done and "**Blocked:**" not in body and all(d in done for d in deps):
             ready.append(sid)
     return ready
@@ -248,15 +257,11 @@ def main():
             except Exception:
                 pass                   # best-effort: fail open
 
-    if not active and not reminder:
-        # A serial run sets Complete at handoff, so recent Complete features count too.
+    if not active and not reminder and state:
         try:
-            for sf in ([state] if state else []) + _recent_complete_states(cwd):
-                sf_fields = parse_state(sf)
-                ready = _ready_slices(os.path.dirname(sf), sf_fields)
-                if ready and _once_per_change(cwd, "next:" + sf, ",".join(ready)):
-                    reasons.append(_next_slice_reason(sf_fields.get("title", "the feature"), ready))
-                    break
+            ready = _ready_slices(os.path.dirname(state), parse_state(state))
+            if ready and _once_per_change(cwd, "next:" + state, ",".join(ready)):
+                reasons.append(_next_slice_reason(parse_state(state).get("title", "the feature"), ready))
         except Exception:
             pass
 

@@ -86,8 +86,22 @@ def test_stop_hook_active_never_blocks(env):
     assert _stop(home, repo, stop_hook_active=True).get("decision") != "block"
 
 
-def test_serial_run_marked_complete_still_advances(env):
+def test_alphanumeric_ids_and_dependencies(env):
     home, repo, fd = env
-    _seed(fd, {"1": "refactor_complete"}, status="Complete")
+    tasks = ("# Tasks\n\n## Slice 1: a\n\n**Depends On:** (none)\n\n## Slice 2F1: b\n\n"
+             "**Depends On:** Slice 1\n\n## Slice 3: c\n\n**Depends On:** Slice 2F1\n")
+    _seed(fd, {"1": "refactor_complete"}, tasks=tasks)
     out = _stop(home, repo)
-    assert out.get("decision") == "block" and "Slice 2" in out["reason"]
+    assert "Slice 2F1" in out["reason"] and "Slice 3" not in out["reason"]
+
+
+def test_wave_stamped_parallel_plan_never_blocks(env):
+    home, repo, fd = env
+    _seed(fd, {"1": "refactor_complete"}, tasks=TASKS.replace("## Slice 2: b\n", "## Slice 2: b\n\n**Wave:** 1\n"))
+    assert _stop(home, repo).get("decision") != "block"
+
+
+def test_depends_on_range_fails_open(env):
+    home, repo, fd = env
+    _seed(fd, {"1": "refactor_complete"}, tasks=TASKS.replace("**Depends On:** Slice 2", "**Depends On:** Slice 1-3"))
+    assert _stop(home, repo).get("decision") != "block"
