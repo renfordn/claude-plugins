@@ -39,7 +39,7 @@ jobs:
           git config --global user.name "CI Runner"
 
       - name: Install test dependencies
-        run: pip install pytest
+        run: pip install pytest pyyaml
 
       - name: Run ${{ matrix.plugin }} tests
         run: python -m pytest ${{ matrix.plugin }} -q
@@ -59,7 +59,7 @@ jobs:
           git config --global user.name "CI Runner"
 
       - name: Install Python test dependencies
-        run: pip install pytest
+        run: pip install pytest pyyaml
 
       - name: Smoke — Python plugins
         # One pytest invocation per plugin, not a single combined run: several plugins
