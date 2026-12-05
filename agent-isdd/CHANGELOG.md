@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+- Slice auto-advance: `stop_check` blocks the stop (once per change, never when `stop_hook_active`) when a slice is `refactor_complete`, none is mid-review, and a tasks.md slice is ready (not done, not `**Blocked:**`, every Depends On done). It names the slice to start, so a session moves on without the user saying "go slice N". Applies to the active feature and to recently Complete ones (a serial run sets Complete at handoff). `implementation-handoff.md` step 7 states the rule.
+
+### Fixed
+- CI installs PyYAML, which the frontmatter tests import.
+
 ## [0.7.0] - 2026-12-03
 
 ### Added

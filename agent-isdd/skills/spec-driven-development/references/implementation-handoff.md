@@ -92,6 +92,10 @@ design.md, research/cache.md, pre-fetched file summaries, recap.md).
    - If report indicates research validation escalation: pause and surface reason (user re-enters
      to address, then agent-isdd continues via before-continue hook)
    - If report indicates slicing blockers: pause with specific blocker
+   - **Auto-advance.** When a slice finishes (review passed, `refactor_complete`) and control is back
+     with you (a direct run, or a lead between waves), start the next ready slice in the same turn; never end the turn to wait for "go slice N". End it only for a blocker, a
+     user decision or a blocking review finding, and set `Workflow Status: Blocked` with a Pause Reason.
+     `stop_check` blocks a stop while a slice is ready.
    - If report indicates implementation started (serial run): log handoff in `recap.md`, set
      `Workflow Status: Complete`. For a parallel run, do this only after the lead's
      `all_slices_complete` (see step 8)
