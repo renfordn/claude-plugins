@@ -1,6 +1,6 @@
 ---
 name: spec-driven-development
-description: Orchestrates the spec-driven workflow (EARS requirements, design, tasks) with hard phase gates, a breadcrumb UI, and goal-aware memory.
+description: Orchestrates spec-driven workflow (EARS requirements, design, tasks): phase gates, breadcrumb UI, goal-aware memory.
 user-invocable: false
 ---
 
@@ -102,7 +102,7 @@ Auto-advance, pause conditions and state repair: `workflow-manager`.
 
 ## Native Plan Mode
 
-`workflow-manager` owns `EnterPlanMode`/`ExitPlanMode`, a user-facing approval checkpoint: read `../workflow-manager/references/native-plan-mode.md` before either call.
+`workflow-manager` owns `EnterPlanMode`/`ExitPlanMode`, a user-facing approval checkpoint: read `../workflow-manager/references/native-plan-mode.md`. Threads: `references/project-threads.md`.
 
 ## Artifact Convention
 

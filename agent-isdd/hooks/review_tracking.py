@@ -17,7 +17,7 @@ import sdd_state
 _HEADING = re.compile(r"^#{2,3}\s+(?:Slice|Phase)\s+(" + markers.ID + r")\s*:", re.MULTILINE | re.IGNORECASE)
 _TIER_NEW = re.compile(r"\*\*Risk Tier:\*\*\s+(high-risk|standard)", re.IGNORECASE)
 _TIER_OLD = re.compile(r"###\s+Risk Tier\s*\n\s*-\s*`(high-risk|standard)`", re.IGNORECASE)
-_FALLBACK = re.compile(r"^Accepted via AskUserQuestion:\s*([^:]+?)\s*:\s*(\S.*)$", re.IGNORECASE)
+_FALLBACK = re.compile(r"^Accepted via (?:AskUserQuestion|decision card):\s*([^:]+?)\s*:\s*(\S.*)$", re.IGNORECASE)
 REPORT_MARKER = "<!--CODE-REVIEWER-REPORT-->"
 
 

@@ -13,7 +13,7 @@ in `CHANGELOG.md`).
 | Allow hook | `hooks/nelly_memory_permission.py` | Allows `Write`/`Edit`/`MultiEdit` under the memory dir and global dir, after the validator passes |
 | Slug guard | `hooks/nelly_slug_guard.py` | Denies writes whose project slug is not the canonical one (`hooks/shared_slug.py`) |
 | Extra guards | `nelly_summary_guard.py`, `nelly_digest_guard.py` | Entry-shape checks for summary and research-digest entries |
-| Registration | `hooks/hooks.json` | PreToolUse, matcher `Write\|Edit\|MultiEdit` |
+| Registration | `hooks/hooks.json` | PreToolUse, matcher `Write\|Edit` |
 
 `plugin_data_whitelist.py` also defines `create_audit_logger()`, but nothing calls it: no audit
 trail is written.

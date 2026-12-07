@@ -6,7 +6,9 @@ at the first agent-TDD spawn (security-relevant gate input: verify() detects sco
 after approval). design_spec_gate (PreToolUse) calls freeze() -- a deliberate state write from a
 PreToolUse hook; the CLI below is the recovery path after a mismatch:
   approval.py refreeze <spec_dir>   clear + re-freeze the hash from current requirements/design
-  approval.py approve <spec_dir>    set Implementation Requested: Yes + Approval Pending: yes No active workflow or any failure: exit 0, no output (fail open).
+  approval.py approve <spec_dir>    set Implementation Requested: Yes + Approval Pending: yes
+  approval.py approve <spec_dir> --freeze   same, then freeze the hash now (project threads:
+                                    design.md is already written when the user approves) No active workflow or any failure: exit 0, no output (fail open).
 
 approval_hash(requirements_text, design_text) -- the parameter slots keep the contract stub's
 positional order; callers pass requirements.md then design.md text.
@@ -34,11 +36,22 @@ def _norm(text):
     return (text or "").replace("\r\n", "\n").replace("\r", "\n")
 
 
-def approval_hash(requirements_text, design_text):
-    """Deterministic sha256 hex over both texts (line endings normalised, length-framed so the
-    boundary between them is unambiguous)."""
+_STATE_LINE = re.compile(r"^\s*(?:[-*]\s*)?\**State:?\**\s*:?\s*.*$", re.IGNORECASE)
+
+
+def _strip_state_markers(text):
+    """Drop `- State: ...` status lines: flipping Draft -> Approved after the user's yes is not a
+    scope change and must not invalidate the lock."""
+    return "\n".join(l for l in _norm(text).split("\n") if not _STATE_LINE.match(l))
+
+
+def approval_hash(requirements_text, design_text, strip_markers=True):
+    """Deterministic sha256 hex over both texts (line endings normalised, State marker lines
+    ignored, length-framed so the boundary between them is unambiguous). strip_markers=False
+    reproduces the legacy hash recorded before markers were excluded."""
     h = hashlib.sha256()
-    for part in (_norm(requirements_text), _norm(design_text)):
+    fix = _strip_state_markers if strip_markers else _norm
+    for part in (fix(requirements_text), fix(design_text)):
         data = part.encode("utf-8")
         h.update(str(len(data)).encode("ascii") + b":" + data + b"\n")
     return h.hexdigest()
@@ -74,7 +87,9 @@ def verify(fields, requirements_text, design_text, json_fields=None):
         return "missing" if "approval hash" in fields else "legacy"
     if js_hash and (not md_hash or md_hash != js_hash):
         return "mismatch"
-    return "ok" if md_hash == approval_hash(requirements_text, design_text) else "mismatch"
+    ok = (md_hash == approval_hash(requirements_text, design_text)
+          or md_hash == approval_hash(requirements_text, design_text, strip_markers=False))
+    return "ok" if ok else "mismatch"
 
 
 def _read(path):
@@ -202,8 +217,11 @@ def approve(spec_dir):
 
 def _cli(argv):
     from path_resolution import PluginDataDirUnavailable, get_plugin_data_dir
+    freeze_now = len(argv) == 3 and argv[0] == "approve" and argv[2] == "--freeze"
+    if freeze_now:
+        argv = argv[:2]
     if len(argv) != 2 or argv[0] not in ("refreeze", "approve"):
-        print("usage: approval.py refreeze|approve <spec_dir>", file=sys.stderr)
+        print("usage: approval.py refreeze|approve <spec_dir> [--freeze with approve]", file=sys.stderr)
         return 2
     try:
         get_plugin_data_dir("agent-isdd")
@@ -222,6 +240,13 @@ def _cli(argv):
     if not approve(spec_dir):
         print("approve failed: no workflow-state.md in %s" % spec_dir, file=sys.stderr)
         return 1
+    if freeze_now:
+        digest = refreeze(spec_dir)   # user just approved the current text: replace any stale hash
+        if digest is None:
+            print("approved, but freeze failed: requirements.md or design.md is missing or empty", file=sys.stderr)
+            return 1
+        print("Implementation Requested: Yes; Approval Hash: %s" % digest)
+        return 0
     print("Implementation Requested: Yes; Approval Pending: yes")
     return 0
 
