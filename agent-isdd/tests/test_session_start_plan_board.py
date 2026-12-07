@@ -131,14 +131,14 @@ def test_verify_reminder_when_never_verified(tmp_path):
         cwd = str(tmp_path)
         _synced_setup(home, cwd)
         ctx = _ctx(home, cwd)
-        assert "verify" in ctx and "/isdd-board-sync" in ctx and "plan_board_sync.py" in ctx
+        assert "verify" in ctx and "sync the plan board" in ctx and "plan_board_sync.py" in ctx
 
 
 def test_verify_reminder_when_last_verify_is_over_24h_old(tmp_path):
     with h.temp_home() as home:
         cwd = str(tmp_path)
         _verified(_synced_setup(home, cwd), 25)
-        assert "/isdd-board-sync" in _ctx(home, cwd)
+        assert "sync the plan board" in _ctx(home, cwd)
 
 
 def test_no_verify_reminder_when_verified_recently_or_sync_off(tmp_path):
@@ -146,7 +146,7 @@ def test_no_verify_reminder_when_verified_recently_or_sync_off(tmp_path):
         cwd = str(tmp_path)
         mem = _synced_setup(home, cwd)
         _verified(mem, 1)
-        assert "/isdd-board-sync" not in _ctx(home, cwd)
+        assert "sync the plan board" not in _ctx(home, cwd)
         _verified(mem, 48)
         with open(os.path.join(mem, "PLAN-BOARD.md"), "a") as fh:
             fh.write("- Sync: off\n")
@@ -160,4 +160,4 @@ def test_stale_check_runs_every_start_and_points_to_resync(tmp_path):
         _verified(mem, 1)  # a recent verify does not silence the local stale check
         ctx = _ctx(home, cwd)
         assert "out of date for 5 features" in ctx and "2 more" in ctx
-        assert "/isdd-board-sync" in ctx
+        assert "sync the plan board" in ctx

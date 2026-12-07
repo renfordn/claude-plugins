@@ -154,7 +154,7 @@ def main():
             f"⚠️ **Rollback Pending** (from {source})\n\n"
             f"**Issue:** {reason}\n\n"
             f"**Suggested action:** Rewind to **{target_phase}** phase to address the issue.\n\n"
-            f"To proceed, reply with: `/isdd-rewind {target_phase}`\n"
+            f"To proceed, reply with: 'rewind to {target_phase}'\n"
             f"Or type a message to discuss first."
         )
     _emit(messages)

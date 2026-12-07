@@ -67,7 +67,7 @@ def _plan_board_lines(cwd):
     for slug, path, _doc in stale[:3]:
         lines.append(f"- {slug} ({path})")
     if n > 3:
-        lines.append(f"- …and {n - 3} more (`{cmd} stale`; or ask the user to run `/isdd-board-sync`, which resyncs them all in one batch)")
+        lines.append(f"- …and {n - 3} more (`{cmd} stale`; or ask the user to say 'sync the plan board', which resyncs them all in one batch)")
     return lines + verify
 
 
@@ -81,7 +81,7 @@ def _verify_lines(mem, project):
         return []
     since = "never verified" if when is None else f"last verified {int((now - when).total_seconds() // 3600)}h ago"
     cmd = _script_cmd("plan_board_sync.py")
-    return ["", f"Plan Board verify is due ({since}). Ask the user to run `/isdd-board-sync`, or: `ArtifactData list` collection "
+    return ["", f"Plan Board verify is due ({since}). Ask the user to say 'sync the plan board', or: `ArtifactData list` collection "
             f"`plans` into a JSON file, then `{cmd} verify --board-json <file> --project {shlex.quote(project)}` "
             f"(it reports missing, mismatched and orphaned records). Never block on this."]
 
@@ -233,7 +233,7 @@ def main():
             entry += " workflow-state.json: present." if os.path.isfile(json_path) else " workflow-state.json: absent."
             entry += _baseline_note(cwd, json_path, baseline_deadline)
             lines.append(entry)
-        lines.append("Run /isdd-status for detail, or /isdd-continue to resume.")
+        lines.append("Ask for status for detail, or say 'continue' to resume.")
 
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "SessionStart",

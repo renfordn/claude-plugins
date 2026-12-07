@@ -1,6 +1,7 @@
 ---
-description: Redirect to agent-nelly for this project's central memory (view | migrate)
-argument-hint: "[view | migrate] (default: view)"
+name: isdd-memory
+description: Show or migrate project memory via agent-nelly
+user-invocable: false
 allowed-tools: Bash(python3 *), Read
 ---
 
@@ -10,7 +11,7 @@ store directly — it only redirects, addressed via `agent-nelly:agent-nelly` th
 that subagent is called elsewhere in this plugin (see `skills/workflow-manager/SKILL.md`'s Availability
 Check).
 
-Requested action (default `view`): $ARGUMENTS
+Requested action (default `view`): from the user's request
 
 - **view** — Tell the user central memory now lives in agent-nelly and the equivalent command is
   `/nelly-memory view`; do not attempt to proxy or wrap it here. If a calling skill/orchestrator

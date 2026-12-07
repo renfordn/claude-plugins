@@ -22,11 +22,12 @@ def frontmatter(rel):
     return fm
 
 
-@pytest.mark.parametrize("rel", ["commands/isdd-rewind.md", "commands/isdd-board-sync.md"])
-def test_destructive_commands_disable_model_invocation(rel):
+@pytest.mark.parametrize("rel", ["skills/isdd-rewind/SKILL.md", "skills/isdd-board-sync/SKILL.md"])
+def test_destructive_skills_are_hidden_and_confirm(rel):
     fm = frontmatter(rel)
-    assert fm.get("disable-model-invocation") == "true"
+    assert fm.get("user-invocable") == "false"
     assert fm.get("description")
+    assert "confirm" in (ROOT / rel).read_text(encoding="utf-8").lower()
 
 
 def test_pickup_forks_into_explore_and_stays_model_invocable():
@@ -95,3 +96,10 @@ def test_pickup_single_staleness_rule_and_intro_does_not_manage_locks():
     assert "> 2 hours" not in body and "2 hours" not in body
     assert body.count("force-claim rule") == 1  # defined once, in Overlap prevention
     assert "does not manage locks itself" in body
+
+
+def test_router_is_only_entrypoint_no_commands_all_skills_hidden():
+    assert not (ROOT / "commands").exists()
+    for p in sorted((ROOT / "skills").glob("*/SKILL.md")):
+        assert frontmatter(p.relative_to(ROOT)).get("user-invocable") == "false", p
+    assert (ROOT / "skills/isdd/SKILL.md").is_file()

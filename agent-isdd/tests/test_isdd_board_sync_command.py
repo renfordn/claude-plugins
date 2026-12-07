@@ -1,7 +1,7 @@
-"""commands/isdd-board-sync.md -- the drift-repair command for the Plan Board."""
+"""skills/isdd-board-sync/SKILL.md -- the drift-repair command for the Plan Board."""
 import os
 
-PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "commands", "isdd-board-sync.md")
+PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "skills", "isdd-board-sync", "SKILL.md")
 
 
 def _text():
@@ -11,7 +11,7 @@ def _text():
 
 def test_command_has_frontmatter_and_stays_small():
     text = _text()
-    assert text.startswith("---\ndescription: ")
+    assert text.startswith("---\nname: isdd-board-sync\ndescription: ")
     assert text.count("\n") <= 400
 
 

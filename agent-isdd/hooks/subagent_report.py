@@ -307,7 +307,7 @@ def _main(payload=None):
         rollback_msg = (
             f"SDD: a rollback request was received (target={rollback['target']}) — "
             "recorded as rollback_pending in workflow-state.json and workflow-state.md. "
-            "The next /isdd-continue will route it through the Rewind Contract."
+            "The next 'continue' will route it through the Rewind Contract."
         )
         return f"{rollback_msg} {escalation_msg}." if escalation_msg else rollback_msg
 

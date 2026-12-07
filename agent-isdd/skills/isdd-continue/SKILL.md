@@ -1,8 +1,10 @@
 ---
-description: Force-continue the active SDD workflow from its current phase
+name: isdd-continue
+description: Continue the active SDD workflow from its current phase
+user-invocable: false
 ---
 
-This command does not implement the continue protocol itself. Delegate entirely to the
+This skill does not implement the continue protocol itself. Delegate entirely to the
 `spec-driven-development` skill's Continue Protocol (which reads the active feature's
 `workflow-state.md` under the project's central SDD memory dir, then resolves state via
 `workflow-manager`) — do not re-derive the auto-advance rules, breadcrumb/checklist sync, or

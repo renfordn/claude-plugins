@@ -1,6 +1,7 @@
 ---
 name: spec-driven-development
-description: Orchestrates the spec-driven workflow (EARS requirements, design, tasks) with hard phase gates, a breadcrumb UI, and goal-aware memory.
+description: Orchestrates spec-driven workflow (EARS requirements, design, tasks): phase gates, breadcrumb UI, goal-aware memory.
+user-invocable: false
 ---
 
 # Spec Driven Development

@@ -2,7 +2,10 @@
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-07
+
 ### Changed
+- Implicit router entrypoint: new hidden `isdd` skill routes plain-language requests. All slash commands removed; their logic moved into hidden skills (`isdd-continue`, `isdd-status`, `isdd-rewind`, `isdd-init`, `isdd-memory`, `isdd-board-sync`). All other skills are now `user-invocable: false`. Hook messages use plain phrasing instead of slash commands.
 - `ux-conventions.md`: documents that the `TaskCreate` family is model-dependent and gives a markdown tick-list fallback.
 
 ### Fixed

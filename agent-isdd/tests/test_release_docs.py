@@ -22,7 +22,7 @@ def test_changelog_unreleased_groups_and_items():
         "approval hash", "refreeze", "baseline", "resume_context", "research_cache",
         "review_tracking", "isdd-coach", "risk-depth", "evals", "parallel: on",
         "tdd-parallel", "alphanumeric", "user-invocable", "interop", "isdd-pickup",
-        "/isdd-rewind", "/isdd-board-sync", "effort", "description budget",
+        "isdd-rewind", "isdd-board-sync", "effort", "description budget",
         "bash writes", "agent-writable", "downgrade",
     ):
         assert term.lower() in low, term
@@ -39,6 +39,6 @@ def test_readme_documents_user_facing_changes():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     for term in (
         "Risk", "elevated", "Implementation Mode", "isdd-coach", "Parallel: on",
-        "approval.py", "AskUserQuestion", "/isdd-rewind", "/isdd-board-sync",
+        "approval.py", "AskUserQuestion", "isdd-rewind", "isdd-board-sync",
     ):
         assert term in readme, term

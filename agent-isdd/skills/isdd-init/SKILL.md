@@ -1,8 +1,10 @@
 ---
-description: First-run onboarding — confirm how this project should use SDD, then scaffold
+name: isdd-init
+description: First-run SDD onboarding and scaffold
+user-invocable: false
 ---
 
-This is the guided first-contact command for the plugin: a short `AskUserQuestion` flow instead
+This is the guided first-contact flow for the plugin: a short `AskUserQuestion` flow instead
 of asking the user to read docs before their first feature.
 
 1. Resolve `${CLAUDE_PLUGIN_DATA}/sdd-memory/<project-slug>/` via

@@ -26,12 +26,10 @@ claude plugin install agent-isdd@renfordn-plugins
 
 Then, in a Claude Code session in your project:
 
-```
-/isdd Your feature description here
-```
+Just describe what you want, e.g. "let's build X", "continue", or "where are we?". No commands to learn.
 
 This starts (or continues) an EARS-requirements → design workflow, interviewing you where the
-input is ambiguous. `/isdd-status` shows the current phase without starting anything. See
+input is ambiguous. Asking for status shows the current phase without starting anything. See
 [docs/install-and-verify.md](../docs/install-and-verify.md) in this repo for the full
 multi-plugin install/verify guide, including installing `agent-tdd`/`code-reviewer` so a Design
 Spec has somewhere to hand off to.
@@ -58,15 +56,13 @@ Drives Requirements, grounds Design, referenced by task slices.
 Design + Tasks). Cached in `research/cache.md`. Agent-tdd reuses cache, skips re-research unless
 invalid. Cross-feature file caching via agent-nelly can skip re-reading files on related features.
 
-## Commands
+## How you use it
 
-- `/isdd` — start or continue the workflow for a feature.
-- `/isdd-status` — show current phase, status, blockers, next action (read-only).
-- `/isdd-continue` — force-continue from the current phase.
-- `/isdd-rewind` — rewind to an earlier phase (Requirements | Design | Tasks).
-- `/isdd-init` — first-run onboarding for a new project.
-- `/isdd-board-sync` — verify the Plan Board against local state, resync stale records in one batch, prune orphaned and superseded cards after confirmation.
-- `/isdd-memory` — view or migrate this project's central memory (redirects to `agent-nelly`).
+agent-isdd ships no slash commands. One hidden router skill (`isdd`) reads plain-language requests and
+routes them to hidden skills: `spec-driven-development` (start a feature), `isdd-continue`, `isdd-status`,
+`isdd-rewind`, `isdd-init`, `isdd-board-sync` (verify the Plan Board against local state, resync stale
+records in one batch, prune orphaned and superseded cards after confirmation), `isdd-memory` (redirects to
+`agent-nelly`) and `isdd-pickup`. Rewind and board sync ask you to confirm before changing anything.
 
 ## Risk levels
 
@@ -91,11 +87,10 @@ the scope changes afterwards you are asked to re-approve. Only after you answer 
 approval CLI records it: `python3 "${CLAUDE_PLUGIN_ROOT}/hooks/approval.py" approve <spec_dir>` (when plan
 mode is unavailable) or `... refreeze <spec_dir>` (after re-approving changed scope).
 
-## Commands you run yourself
+## Confirmed actions
 
-`/isdd-rewind` and `/isdd-board-sync` can only be run by you; Claude asks you to run them rather than
-running them. The design-author, requirements-agent and isdd-coach skills are reached through the
-workflow, not invoked directly.
+`isdd-rewind` and `isdd-board-sync` change state, so the router asks you to confirm first. The
+design-author, requirements-agent and isdd-coach skills are reached through the workflow, not invoked directly.
 
 ## Plan Board (optional)
 
@@ -178,7 +173,7 @@ CLAUDE_PLUGIN_DATA="${CLAUDE_PLUGIN_DATA}" CLAUDE_PLUGIN_OPTION_SHARED_MEMORY_RO
 ```
 
 If you need to inspect or repair this project's actual SDD state, do it through a real hook
-invocation (e.g. `/isdd-status`, which reads state the same way `hooks/session_start.py` does)
+invocation (e.g. the `isdd-status` skill, which reads state the same way `hooks/session_start.py` does)
 or a skill that only ever calls into these hooks the way `hooks.json` does — never a bare
 interactive call to a script under `hooks/`.
 

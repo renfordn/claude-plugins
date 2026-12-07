@@ -1,6 +1,7 @@
 ---
 name: plan-reviewer
 description: Fast, tiered verification of a design/plan doc's claims against the codebase. Trigger on "verify this design", "sanity-check my plan", "review this design doc", "poke holes in this design", or before writing design.md/tasks.md. NOT for designing from scratch.
+user-invocable: false
 ---
 
 # Plan Reviewer
