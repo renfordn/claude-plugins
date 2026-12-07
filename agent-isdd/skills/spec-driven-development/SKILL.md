@@ -99,6 +99,10 @@ Read `references/requirements-gate.md` when judging the Requirements Gate (may R
 
 Auto-advance, pause conditions and state repair: `workflow-manager`.
 
+## Project Threads
+
+When `ExitPlanMode`/`AskUserQuestion` are absent and `mcp__hearthbot__*` tools exist (a Claude project thread), read `references/project-threads.md`: approvals and questions go through `request_decision` cards.
+
 ## Native Plan Mode
 
 `workflow-manager` owns `EnterPlanMode`/`ExitPlanMode`, a user-facing approval checkpoint: read `../workflow-manager/references/native-plan-mode.md` before either call.

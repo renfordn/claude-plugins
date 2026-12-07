@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- Project-thread support: `references/project-threads.md` maps `AskUserQuestion`/`ExitPlanMode` to `request_decision` cards, `approval.py approve`, and checklist/message output. Review Fallback also accepts `Accepted via decision card: <ids|all>: <reason>`; gate messages name both channels.
+
 ## [0.8.0] - 2026-12-05
 
 ### Added

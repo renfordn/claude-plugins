@@ -93,7 +93,7 @@ def check_approval(state_path, who="Design Spec"):
     if fields.get("implementation requested", "").strip().lower() not in ("yes", "true"):
         return (
             f"SDD {who} gate: `Implementation Requested: Yes` is not recorded in {state_path}. "
-            "First confirm with the user via AskUserQuestion that they approve moving to "
+            "First confirm with the user (AskUserQuestion, or in a project thread a request_decision card) that they approve moving to "
             "Implementation; only after they approve, run: "
             f"{_approval_cmd('approve', feature_dir)} "
             "-- then retry the agent-tdd:agent-TDD spawn."
@@ -119,12 +119,12 @@ def check_approval(state_path, who="Design Spec"):
     if status == "mismatch":
         return (
             f"SDD {who} gate: requirements.md/design.md changed after approval (Approval Hash "
-            "mismatch). First confirm the changed scope with the user via AskUserQuestion; only "
+            "mismatch). First confirm the changed scope with the user (AskUserQuestion, or a thread request_decision card); only "
             f"after they approve, run: {cmd} -- then retry the agent-tdd:agent-TDD spawn."
         )
     return (
         f"SDD {who} gate: the Approval Hash field in {state_path} is blank or invalid. First "
-        f"confirm the scope with the user via AskUserQuestion; only after they approve, run: "
+        f"confirm the scope with the user (AskUserQuestion, or a thread request_decision card); only after they approve, run: "
         f"{cmd} -- then retry."
     )
 
