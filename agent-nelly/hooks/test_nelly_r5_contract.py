@@ -57,7 +57,7 @@ def test_new_hooks_registered():
     cmds = {(e, m, os.path.basename(h["command"].split('/hooks/')[-1].strip('"')))
             for e, m, h in _hook_entries()}
     assert ("Stop", None, "nelly_stop_capture.py") in cmds
-    assert ("PreToolUse", "Write|Edit|MultiEdit", "nelly_schema_guard.py") in cmds
+    assert ("PreToolUse", "Write|Edit", "nelly_schema_guard.py") in cmds
     assert ("PreToolUse", "Bash", "nelly_delete_guard.py") in cmds
 
 
