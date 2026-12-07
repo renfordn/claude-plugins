@@ -6,7 +6,9 @@ at the first agent-TDD spawn (security-relevant gate input: verify() detects sco
 after approval). design_spec_gate (PreToolUse) calls freeze() -- a deliberate state write from a
 PreToolUse hook; the CLI below is the recovery path after a mismatch:
   approval.py refreeze <spec_dir>   clear + re-freeze the hash from current requirements/design
-  approval.py approve <spec_dir>    set Implementation Requested: Yes + Approval Pending: yes No active workflow or any failure: exit 0, no output (fail open).
+  approval.py approve <spec_dir>    set Implementation Requested: Yes + Approval Pending: yes
+  approval.py approve <spec_dir> --freeze   same, then freeze the hash now (project threads:
+                                    design.md is already written when the user approves) No active workflow or any failure: exit 0, no output (fail open).
 
 approval_hash(requirements_text, design_text) -- the parameter slots keep the contract stub's
 positional order; callers pass requirements.md then design.md text.
@@ -202,8 +204,11 @@ def approve(spec_dir):
 
 def _cli(argv):
     from path_resolution import PluginDataDirUnavailable, get_plugin_data_dir
+    freeze_now = len(argv) == 3 and argv[0] == "approve" and argv[2] == "--freeze"
+    if freeze_now:
+        argv = argv[:2]
     if len(argv) != 2 or argv[0] not in ("refreeze", "approve"):
-        print("usage: approval.py refreeze|approve <spec_dir>", file=sys.stderr)
+        print("usage: approval.py refreeze|approve <spec_dir> [--freeze with approve]", file=sys.stderr)
         return 2
     try:
         get_plugin_data_dir("agent-isdd")
@@ -222,6 +227,13 @@ def _cli(argv):
     if not approve(spec_dir):
         print("approve failed: no workflow-state.md in %s" % spec_dir, file=sys.stderr)
         return 1
+    if freeze_now:
+        digest = freeze(spec_dir)
+        if digest is None:
+            print("approved, but freeze failed: requirements.md or design.md is missing or empty", file=sys.stderr)
+            return 1
+        print("Implementation Requested: Yes; Approval Hash: %s" % digest)
+        return 0
     print("Implementation Requested: Yes; Approval Pending: yes")
     return 0
 

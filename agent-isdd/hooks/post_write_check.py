@@ -262,7 +262,8 @@ def main():
     message = (
         "SDD: a phase/slice artifact was written. On phase transitions, "
         "call mark_chapter and render the breadcrumb. Sync the "
-        "TaskCreate/TaskUpdate/TaskList checklist directly — see "
+        "TaskCreate/TaskUpdate/TaskList checklist directly (in a project thread: "
+        "update_progress_checklist; see references/project-threads.md) — see "
         "references/ux-conventions.md."
     ) + reminder
     print(json.dumps({"systemMessage": message}))

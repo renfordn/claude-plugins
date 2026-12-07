@@ -4,6 +4,7 @@
 
 ### Added
 - Project-thread support: `references/project-threads.md` maps `AskUserQuestion`/`ExitPlanMode` to `request_decision` cards, `approval.py approve`, and checklist/message output. Review Fallback also accepts `Accepted via decision card: <ids|all>: <reason>`; gate messages name both channels.
+- `approval.py approve <spec_dir> --freeze` records `Implementation Requested` and freezes the Approval Hash in one step (threads have no later first-spawn trigger). `project-threads.md` now covers decision-card answers, authorised subagent spawns, auto-advance with per-slice high-risk review, and checklist/Plan Board updates without being asked.
 
 ## [0.8.0] - 2026-12-05
 
