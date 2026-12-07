@@ -98,4 +98,4 @@ def test_trigger_phrases_dropped_by_the_first_trim_are_restored():
         assert ph in aud, ph
     assert "Delegate from requirements-agent review mode" in d("agents/spec-reviewer.md") or \
         "delegate from requirements-agent review mode" in d("agents/spec-reviewer.md")
-    assert "stale or missing records" in d("commands/isdd-board-sync.md")
+    assert "stale or missing records" in d("skills/isdd-board-sync/SKILL.md")

@@ -155,7 +155,7 @@ def _recent_complete_states(cwd):
 def _stall_reason(title, phase, next_phase):
     return (f"SDD workflow stalled: '{title}'. Phase {phase} is approved but {next_phase} has not "
             f"been entered; the orchestrator likely gave guidance and ended its turn. Invoke the "
-            f"{next_phase} phase now (or run /isdd-continue) before ending the turn.")
+            f"{next_phase} phase now (or say 'continue') before ending the turn.")
 
 
 _SLICE_HEAD = re.compile(r"^##\s+Slice\s+(" + markers.ID + r")\s*:", re.M | re.I)
@@ -245,7 +245,7 @@ def main():
             else:
                 detail = pause_reason or next_action or "see workflow-state.md"
             reminder = (f"SDD reminder: '{title}' is paused ({f.get('workflow status', '?')}) — "
-                        f"{detail}. Run /isdd-continue when ready.")
+                        f"{detail}. Say 'continue' when ready.")
         elif not active:
             try:
                 stall = detect_stall(f, feature_dir)

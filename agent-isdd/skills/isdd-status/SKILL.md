@@ -1,5 +1,7 @@
 ---
-description: Show the current SDD workflow phase, status, blockers, and next action (read-only)
+name: isdd-status
+description: Show current SDD phase, blockers and next action (read-only)
+user-invocable: false
 ---
 
 Report the current spec-driven-development workflow status **without advancing it and without

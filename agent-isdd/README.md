@@ -26,12 +26,10 @@ claude plugin install agent-isdd@renfordn-plugins
 
 Then, in a Claude Code session in your project:
 
-```
-/isdd Your feature description here
-```
+Just describe what you want, e.g. "let's build X", "continue", or "where are we?". No commands to learn.
 
 This starts (or continues) an EARS-requirements → design workflow, interviewing you where the
-input is ambiguous. `/isdd-status` shows the current phase without starting anything. See
+input is ambiguous. Asking for status shows the current phase without starting anything. See
 [docs/install-and-verify.md](../docs/install-and-verify.md) in this repo for the full
 multi-plugin install/verify guide, including installing `agent-tdd`/`code-reviewer` so a Design
 Spec has somewhere to hand off to.
@@ -58,44 +56,12 @@ Drives Requirements, grounds Design, referenced by task slices.
 Design + Tasks). Cached in `research/cache.md`. Agent-tdd reuses cache, skips re-research unless
 invalid. Cross-feature file caching via agent-nelly can skip re-reading files on related features.
 
-## Commands
+## How you use it
 
-- `/isdd` — start or continue the workflow for a feature.
-- `/isdd-status` — show current phase, status, blockers, next action (read-only).
-- `/isdd-continue` — force-continue from the current phase.
-- `/isdd-rewind` — rewind to an earlier phase (Requirements | Design | Tasks).
-- `/isdd-init` — first-run onboarding for a new project.
-- `/isdd-board-sync` — verify the Plan Board against local state, resync stale records in one batch, prune orphaned and superseded cards after confirmation.
-- `/isdd-memory` — view or migrate this project's central memory (redirects to `agent-nelly`).
-
-## Risk levels
-
-`workflow-state.md` records `Risk: low | elevated | high` with a `Risk Reason`. Risk sets depth: **low**
-takes the compact path (`Track: Fast` allowed, review skipped), **elevated** the full path, **high** the
-full path plus a review of every slice before the feature can be marked Complete. Risk is judged by what
-the change touches, never by diff size, and can only rise. See
-`skills/spec-driven-development/references/risk-depth.md`.
-
-## Implementation Mode
-
-At the handoff you choose who implements. **Agent** (default): agent-tdd runs the slices; the Standard
-track sends `Parallel: on`, so the tdd-parallel lead fans independent slices out in waves and runs
-`test-author` for high-risk ones. **User-led**: you write the production code and the `isdd-coach` skill
-coaches (tests, reviews, next step); user mode still has agent-tdd slice the work, but never implement it.
-Claude's production edits are blocked by a guard, and switching mode is always your call.
-
-## Approval
-
-Plan approval is recorded and the requirements + design hash is frozen at the first agent-TDD spawn. If
-the scope changes afterwards you are asked to re-approve. Only after you answer an `AskUserQuestion`, the
-approval CLI records it: `python3 "${CLAUDE_PLUGIN_ROOT}/hooks/approval.py" approve <spec_dir>` (when plan
-mode is unavailable) or `... refreeze <spec_dir>` (after re-approving changed scope).
-
-## Commands you run yourself
-
-`/isdd-rewind` and `/isdd-board-sync` can only be run by you; Claude asks you to run them rather than
-running them. The design-author, requirements-agent and isdd-coach skills are reached through the
-workflow, not invoked directly.
+agent-isdd ships no slash commands. One hidden router skill (`isdd`) reads plain-language requests and
+routes them: start a feature, continue, status, go back a phase, set up, memory, plan-board sync, or
+"what should I work on next". Rewind and board prune ask you to confirm first. All other skills are hidden
+and reached through the router.
 
 ## Plan Board (optional)
 
@@ -178,7 +144,7 @@ CLAUDE_PLUGIN_DATA="${CLAUDE_PLUGIN_DATA}" CLAUDE_PLUGIN_OPTION_SHARED_MEMORY_RO
 ```
 
 If you need to inspect or repair this project's actual SDD state, do it through a real hook
-invocation (e.g. `/isdd-status`, which reads state the same way `hooks/session_start.py` does)
+invocation (e.g. the status skill, which reads state the same way `hooks/session_start.py` does)
 or a skill that only ever calls into these hooks the way `hooks.json` does — never a bare
 interactive call to a script under `hooks/`.
 

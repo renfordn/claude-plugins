@@ -1,6 +1,7 @@
 ---
-description: Verify the shared Plan Board against every project's SDD state, resync stale or missing records in one batch, prune orphans after confirmation
-disable-model-invocation: true
+name: isdd-board-sync
+description: Resync stale or missing records on the Plan Board, prune orphans after confirmation
+user-invocable: false
 ---
 Repair drift between the shared Plan Board and every project's feature state files, from any
 session. Projects come from `sdd-memory/`: each one whose board is the shared `PLAN-BOARD.md` at
@@ -17,7 +18,7 @@ Let `SYNC` be `CLAUDE_PLUGIN_DATA="${CLAUDE_PLUGIN_DATA}" CLAUDE_PLUGIN_OPTION_S
    (project folders never synced, so their label is unknown; run `/isdd-board-sync` once from
    that project with `plan_board_sync.py resync --board-json <file>` to label it), and stamps
    `lastVerified` for each project. `page` is `current`, `stale` or `unreadable`: when `stale`, republish the
-   page as `references/plan-board.md` "Updating the page after a plugin upgrade" describes, then continue.
+   page as `../workflow-manager/references/plan-board.md` "Updating the page after a plugin upgrade" describes, then continue.
 2. **Resync.** If anything is missing or mismatched, run `SYNC resync --board-json <file>`. It
    prints one batch for every project: `writes` (`set` entries with collection `plans`, `doc_id`,
    `data`, and `if_version` for records already on the board) and their `ids`. Pass `writes`

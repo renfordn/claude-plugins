@@ -1,13 +1,13 @@
 ---
-description: Rewind the active SDD workflow to an earlier phase (Requirements | Design | Tasks)
-argument-hint: "[Requirements | Design | Tasks]"
-disable-model-invocation: true
+name: isdd-rewind
+description: Rewind the SDD workflow to an earlier phase
+user-invocable: false
 ---
 
-Rewind the active spec-driven-development workflow to the target phase named in the argument:
-$ARGUMENTS
+Rewind the active spec-driven-development workflow to the target phase the user named (ask if unclear), and confirm with the user before changing state:
+the user's request
 
-This command does not implement rewind logic itself. Delegate entirely to the
+This skill does not implement rewind logic itself. Delegate entirely to the
 `workflow-manager` skill's **Rewind Contract** (`skills/workflow-manager/references/rewind-and-rollback.md`):
 
 1. Resolve the active feature's `workflow-state.md`/`workflow-state.json` and confirm the
