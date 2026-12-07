@@ -1,6 +1,9 @@
 <!-- TDD-SKIP -->
 ## [Unreleased]
 
+### Fixed
+- `nelly_auto_extract.py` now also runs on `PostToolUseFailure` (Bash). A command that exits non-zero fires that event instead of `PostToolUse`, so failing test runs, the main signal it scans for, never reached the hook. It reads the output from `error` and skips interrupts.
+
 ## [0.7.0] - 2026-11-20
 
 Release 5 of the Jane-guided upgrade (ported from Jane's repo-atlas): memory entries about code carry source evidence, go stale when the code changes, get captured at the end of a turn, and are never lost to concurrent writes. Contract: INTEROP.md "Source evidence, staleness, capture and safe writes".

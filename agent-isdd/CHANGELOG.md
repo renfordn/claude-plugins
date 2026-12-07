@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+- `ux-conventions.md`: documents that the `TaskCreate` family is model-dependent and gives a markdown tick-list fallback.
+
 ### Fixed
 - Approval Hash ignores `State:` marker lines, so marking requirements/design `Approved` after the user's yes no longer invalidates the lock or forces a manual `refreeze`. Hashes recorded before this change still verify.
 

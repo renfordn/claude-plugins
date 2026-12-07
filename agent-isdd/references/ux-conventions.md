@@ -28,6 +28,13 @@ per required checklist item in `references/artifact-templates.md` (the markdown 
 source of truth). Check `TaskList` before creating; mark `in_progress` when work starts and
 `completed` when satisfied — never batch to the end of a phase.
 
+Availability: the task tools ship by default only on some models (Opus 4.7, Sonnet 4.6, Haiku 4.5
+and earlier); on newer models, or a gateway model id, they are opt-in, and a subagent has them only
+when its parent session does. If `ToolSearch` returns none of them, don't retry: render the
+checklist as a markdown tick list (✅ / ▸ / ○) in the phase message and keep the markdown checklist
+in `artifact-templates.md` as the source of truth. `TodoWrite` is the legacy equivalent
+(`CLAUDE_CODE_ENABLE_TASKS=0`); don't depend on it.
+
 ## Spec canvas (Artifact)
 
 One Artifact per feature, redeployed to the same file path throughout Requirements. Redeploy only

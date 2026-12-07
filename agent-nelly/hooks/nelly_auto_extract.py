@@ -15,7 +15,7 @@ excluded from nelly_proactive_surface.py's surfacing gate until a human runs
 `/nelly-memory confirm-lesson <name>` (or `review-inferred`) or it recurs
 PROMOTION_THRESHOLD times (auto-promotion, described below).
 
-Fires on every Bash completion (see hooks/hooks.json's PostToolUse matcher),
+Fires on every Bash completion, success (PostToolUse) or non-zero exit (PostToolUseFailure) (see hooks/hooks.json),
 so it must be fast, silent unless it actually writes something, and never
 break the user's bash flow. The entire body runs under one broad
 try/except -- any failure (missing payload fields, unwritable memory dir,
@@ -445,6 +445,13 @@ def _run():
     stderr = tool_response.get("stderr")
     stdout = stdout if isinstance(stdout, str) else ""
     stderr = stderr if isinstance(stderr, str) else ""
+    if payload.get("hook_event_name") == "PostToolUseFailure":
+        # A non-zero exit fires PostToolUseFailure, not PostToolUse: no tool_response, the
+        # interleaved output arrives in `error` after an `Exit code N` first line.
+        if payload.get("is_interrupt"):
+            return
+        error = payload.get("error")
+        stdout, stderr = (error if isinstance(error, str) else ""), ""
 
     cwd = payload.get("cwd") or os.getcwd()
     command = (payload.get("tool_input") or {}).get("command", "")
