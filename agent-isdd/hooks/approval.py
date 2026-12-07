@@ -228,7 +228,7 @@ def _cli(argv):
         print("approve failed: no workflow-state.md in %s" % spec_dir, file=sys.stderr)
         return 1
     if freeze_now:
-        digest = freeze(spec_dir)
+        digest = refreeze(spec_dir)   # user just approved the current text: replace any stale hash
         if digest is None:
             print("approved, but freeze failed: requirements.md or design.md is missing or empty", file=sys.stderr)
             return 1
