@@ -120,6 +120,11 @@ class CliTests(unittest.TestCase):
             self.assertEqual(f["implementation requested"], "Yes")
             self.assertEqual(f["approval pending"], "no")
             self.assertEqual(len(f["approval hash"]), 64)
+            with open(os.path.join(d, "design", "design.md"), "a") as fh:
+                fh.write("changed\n")
+            r = self._run(["approve", d, "--freeze"], {"CLAUDE_PLUGIN_DATA": d})
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertNotEqual(parse_state(os.path.join(d, "workflow-state.md"))["approval hash"], f["approval hash"])
 
     def test_missing_plugin_data_is_clear_error_not_traceback(self):
         with tempfile.TemporaryDirectory() as d:
