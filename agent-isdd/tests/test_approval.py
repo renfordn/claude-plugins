@@ -126,6 +126,16 @@ class CliTests(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertNotEqual(parse_state(os.path.join(d, "workflow-state.md"))["approval hash"], f["approval hash"])
 
+    def test_state_marker_flip_keeps_hash_and_legacy_hash_still_verifies(self):
+        import approval
+        req, des = "# R\n- State: Draft\nbody\n", "# D\n- State: Draft\nbody\n"
+        h = approval.approval_hash(req, des)
+        self.assertEqual(h, approval.approval_hash(req.replace("Draft", "Approved"), des.replace("Draft", "Approved")))
+        self.assertNotEqual(h, approval.approval_hash(req + "more\n", des))
+        legacy = approval.approval_hash(req, des, strip_markers=False)
+        self.assertEqual(approval.verify({"approval hash": legacy}, req, des), "ok")
+        self.assertEqual(approval.verify({"approval hash": h}, req.replace("Draft", "Approved"), des), "ok")
+
     def test_missing_plugin_data_is_clear_error_not_traceback(self):
         with tempfile.TemporaryDirectory() as d:
             self._spec(d)
