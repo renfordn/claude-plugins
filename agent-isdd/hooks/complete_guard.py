@@ -58,7 +58,7 @@ def _deny_text(ids):
     return (
         "Cannot set Workflow Status to Complete: %s no code-reviewer review recorded. "
         "Either (1) spawn code-reviewer with `Review scope: slice=N` for each unreviewed slice, or "
-        "(2) ask the user via AskUserQuestion and record the answer as "
+        "(2) ask the user (AskUserQuestion; in a project thread a request_decision card, recorded as `Accepted via decision card: ...`) and record the answer as "
         "`- Review Fallback: Accepted via AskUserQuestion: <slice ids | all>: <reason>`." % names)
 
 
