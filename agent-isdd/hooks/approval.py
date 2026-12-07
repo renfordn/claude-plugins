@@ -36,11 +36,22 @@ def _norm(text):
     return (text or "").replace("\r\n", "\n").replace("\r", "\n")
 
 
-def approval_hash(requirements_text, design_text):
-    """Deterministic sha256 hex over both texts (line endings normalised, length-framed so the
-    boundary between them is unambiguous)."""
+_STATE_LINE = re.compile(r"^\s*(?:[-*]\s*)?\**State:?\**\s*:?\s*.*$", re.IGNORECASE)
+
+
+def _strip_state_markers(text):
+    """Drop `- State: ...` status lines: flipping Draft -> Approved after the user's yes is not a
+    scope change and must not invalidate the lock."""
+    return "\n".join(l for l in _norm(text).split("\n") if not _STATE_LINE.match(l))
+
+
+def approval_hash(requirements_text, design_text, strip_markers=True):
+    """Deterministic sha256 hex over both texts (line endings normalised, State marker lines
+    ignored, length-framed so the boundary between them is unambiguous). strip_markers=False
+    reproduces the legacy hash recorded before markers were excluded."""
     h = hashlib.sha256()
-    for part in (_norm(requirements_text), _norm(design_text)):
+    fix = _strip_state_markers if strip_markers else _norm
+    for part in (fix(requirements_text), fix(design_text)):
         data = part.encode("utf-8")
         h.update(str(len(data)).encode("ascii") + b":" + data + b"\n")
     return h.hexdigest()
@@ -76,7 +87,9 @@ def verify(fields, requirements_text, design_text, json_fields=None):
         return "missing" if "approval hash" in fields else "legacy"
     if js_hash and (not md_hash or md_hash != js_hash):
         return "mismatch"
-    return "ok" if md_hash == approval_hash(requirements_text, design_text) else "mismatch"
+    ok = (md_hash == approval_hash(requirements_text, design_text)
+          or md_hash == approval_hash(requirements_text, design_text, strip_markers=False))
+    return "ok" if ok else "mismatch"
 
 
 def _read(path):
