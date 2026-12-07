@@ -117,6 +117,18 @@
           }
         ]
       }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/nelly_auto_extract.py\"",
+            "timeout": 5
+          }
+        ]
+      }
     ]
   }
 }

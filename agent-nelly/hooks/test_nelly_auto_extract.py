@@ -513,3 +513,37 @@ def test_unrelated_clean_command_between_failure_and_recovery_stays_silent(tmp_p
     # the failure flag must still be set -- a later green run still recovers
     recover = run_hook(_bash_payload(cwd, command="pytest", stdout=CLEAN_PYTEST_OUTPUT), env=env)
     assert recover.stdout.startswith("[nelly] technique saved:")
+
+
+def test_post_tool_use_failure_payload_writes_inferred_entry(tmp_path):
+    """A failing `pytest` exits non-zero, so the harness fires PostToolUseFailure (no
+    tool_response; Bash output arrives in `error` after an `Exit code N` first line)."""
+    env = _isolated_env(tmp_path)
+    cwd = str(tmp_path / "project")
+    payload = {
+        "hook_event_name": "PostToolUseFailure",
+        "tool_name": "Bash",
+        "tool_input": {"command": "pytest"},
+        "error": "Exit code 1\n" + PYTEST_FAILURE_OUTPUT,
+        "is_interrupt": False,
+        "cwd": cwd,
+    }
+
+    proc = run_hook(payload, env=env)
+
+    assert proc.returncode == 0
+    assert proc.stdout.startswith("[nelly] inferred lesson saved: auto-")
+
+
+def test_post_tool_use_failure_interrupt_is_ignored(tmp_path):
+    env = _isolated_env(tmp_path)
+    payload = {
+        "hook_event_name": "PostToolUseFailure",
+        "tool_name": "Bash",
+        "tool_input": {"command": "pytest"},
+        "error": "Exit code 1\n" + PYTEST_FAILURE_OUTPUT,
+        "is_interrupt": True,
+        "cwd": str(tmp_path / "project"),
+    }
+    proc = run_hook(payload, env=env)
+    assert proc.returncode == 0 and proc.stdout == ""
