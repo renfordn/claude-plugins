@@ -2,10 +2,12 @@
   "hooks": {
     "SessionStart": [
       {
+        "matcher": "startup|resume|clear|compact",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/tdd_session_start.py\""
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/tdd_session_start.py\"",
+            "timeout": 10
           }
         ]
       }
@@ -15,11 +17,13 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/tdd_subagent_stop.py\""
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/tdd_subagent_stop.py\"",
+            "timeout": 10
           },
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/review_gate.py\""
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/review_gate.py\"",
+            "timeout": 10
           }
         ]
       }
@@ -29,7 +33,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/tdd_stop.py\""
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/tdd_stop.py\"",
+            "timeout": 10
           }
         ]
       }
@@ -40,7 +45,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/review_gate.py\""
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/review_gate.py\"",
+            "timeout": 10
           }
         ]
       },
@@ -55,7 +61,7 @@
         ]
       },
       {
-        "matcher": "Write|Edit|MultiEdit|NotebookEdit",
+        "matcher": "Write|Edit|NotebookEdit",
         "hooks": [
           {
             "type": "command",
@@ -71,7 +77,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/review_gate.py\""
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/review_gate.py\"",
+            "timeout": 10
           }
         ]
       }
