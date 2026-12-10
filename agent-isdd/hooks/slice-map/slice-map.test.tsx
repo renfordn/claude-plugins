@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
-import { buildFeature } from './parse'
-import { buildMap, wrap } from './svg'
+import { buildFeature, isActiveState, parseTasks, slugOf, stateField } from './parse'
+import { buildMap, clip, wrap } from './svg'
 
 const TASKS = `# Tasks: Demo feature
 
@@ -148,4 +148,69 @@ test('a finished feature says so instead of showing a current slice', () => {
   expect(svg).toContain('All 4 slices done')
   expect(svg).toContain('All waves done')
   expect(svg).not.toContain('You are here')
+})
+
+const feature = (tasks: string, progress: Record<string, string> = {}) =>
+  buildFeature({ slug: 'f', tasks, progress: JSON.stringify({ slices: progress }), state: '', updatedAt: 0 })
+
+test('workflow state: bullet and bare fields, any case, like sdd_state.match_field', () => {
+  expect(isActiveState('- Workflow Status: In Progress\n')).toBe(true)
+  expect(isActiveState('- Workflow Status: Complete\n')).toBe(false)
+  expect(isActiveState('Workflow Status: Complete\n')).toBe(false)
+  expect(isActiveState('* Workflow Status: complete\n')).toBe(false)
+  expect(isActiveState('')).toBe(false)
+  expect(stateField('Current Phase: Design\nNote: Workflow Status: Complete', 'Workflow Status')).toBe('')
+  expect(stateField('# T\n\n- Current Phase: Implementation\n', 'current phase')).toBe('Implementation')
+})
+
+test('lettered ids match the upper-cased keys impl_progress.py writes, and sort 22 < 22c < 23', () => {
+  const f = feature('## Slice 23: c\n**Wave:** 1\n\n## Slice 22c: b\n**Wave:** 1\n\n## Slice 22: a\n**Wave:** 1\n', { '22': 'refactor_complete', '22C': 'refactor_complete' })
+  expect(f.slices.map(s => s.id)).toEqual(['22', '22c', '23'])
+  expect(f.slices.map(s => s.status)).toEqual(['done', 'done', 'pending'])
+  expect(f.currentIds).toEqual(['23'])
+})
+
+test('slice headings: h3, dotted ids, a note before the colon; prose headings are skipped', () => {
+  const f = parseTasks('### Slice 1.1: First\n**Wave:** 0\n\n## Slice 22a-c (inserted late): Middle\n**Wave:** 1\n\n## Slice order\nnot a slice\n\n## Slices overview\n')
+  expect(f.slices.map(s => [s.id, s.title])).toEqual([['1.1', 'First'], ['22a-c', 'Middle']])
+})
+
+test('inline and pipe-separated fields stop at the next field', () => {
+  const f = parseTasks('## Slice 1: x\n**Kind:** fix **Risk Tier:** standard | **Wave:** 2\n')
+  expect(f.slices[0]).toMatchObject({ kind: 'fix', risk: 'standard', wave: 2 })
+})
+
+test('up next is the first pending slice, even one earlier in the same wave as the running slice', () => {
+  const f = feature('## Slice 22c: a\n**Wave:** 1\n\n## Slice 23: b\n**Wave:** 1\n\n## Slice 24: c\n**Wave:** 2\n', { '23': 'green_pause' })
+  expect(f.currentIds).toEqual(['23'])
+  expect(f.nextId).toBe('24')
+})
+
+test('markup in a title, description or dependency is escaped in the SVG', () => {
+  const f = feature('## Slice 1: a & <b> "c"\n**Depends On:** x<y\n**Wave:** 0\n\n### Test Intent\nuses <script>alert(1)</script> & more\n')
+  const svg = buildMap(f, 'auto')
+  expect(svg).toContain('a &amp; &lt;b&gt; &quot;c&quot;')
+  expect(svg).not.toContain('<script')
+  expect(svg).not.toContain('<b>')
+})
+
+test('very many waves and very tall waves stay inside the Svg size limit and are summarised', () => {
+  const many = Array.from({ length: 60 }, (_, i) => `## Slice ${i + 1}: title ${i}\n**Wave:** ${i}\n`).join('\n')
+  const a = buildMap(feature(many, { '30': 'green_pause' }), 'auto')
+  expect(a.length).toBeLessThan(131072)
+  expect(a).toContain('of 60')
+  const tall = Array.from({ length: 300 }, (_, i) => `## Slice ${i + 1}: ${'long title '.repeat(20)}\n**Wave:** 0\n`).join('\n')
+  const b = buildMap(feature(tall), 'night')
+  expect(b.length).toBeLessThan(131072)
+  expect(b).toContain('+292')
+})
+
+test('clip and wrap never cut a character in two', () => {
+  expect(clip('a😀b😀c', 3)).toBe('a😀…')
+  for (const line of wrap('😀'.repeat(60), 40, 12, 2)) expect(line).not.toMatch(/[\ud800-\udbff](?![\udc00-\udfff])/)
+})
+
+test('slugOf matches sdd_memory.project_slug for a repo path', () => {
+  expect(slugOf('/Users/jay.nelson/Codebase/Claude-Plugins')).toBe('users-jay-nelson-codebase-claude-plugins')
+  expect(slugOf('/x/Repo_A')).toBe('x-repo-a')
 })

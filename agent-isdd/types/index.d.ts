@@ -32,6 +32,6 @@ export type SliceMapView = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'agent-isdd': { sliceMapView: Shaped<SliceMapView>; sliceMapPick: Shaped<number> }
+    'agent-isdd': { sliceMapView: Shaped<SliceMapView>; sliceMapPick: Shaped<string> }
   }
 }

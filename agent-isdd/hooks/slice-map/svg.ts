@@ -12,6 +12,32 @@ const FONT = 'system-ui,-apple-system,sans-serif'
 const esc = (s: string): string =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
+/** Cut to n characters (never inside a surrogate pair), ending in an ellipsis. */
+export function clip(s: string, n: number): string {
+  const chars = Array.from(s)
+  return chars.length > n ? `${chars.slice(0, Math.max(1, n - 1)).join('').replace(/[ ,.;:]+$/, '')}…` : s
+}
+
+const MAX_WAVES = 12
+const MAX_ROWS = 8
+const SVG_LIMIT = 120_000
+
+/** At most MAX_WAVES waves, a window that keeps the current one in view. */
+function windowOf(waves: number[], cur: number): number[] {
+  if (waves.length <= MAX_WAVES) return waves
+  const at = cur < 0 ? waves.length - 1 : Math.max(0, waves.indexOf(cur))
+  const start = Math.min(Math.max(0, at - Math.floor(MAX_WAVES / 2)), waves.length - MAX_WAVES)
+  return waves.slice(start, start + MAX_WAVES)
+}
+
+/** At most MAX_ROWS slices of a wave, starting near the first one not yet done. */
+function rowsOf(cells: SliceView[]): SliceView[] {
+  if (cells.length <= MAX_ROWS) return cells
+  const open = Math.max(0, cells.findIndex(c => c.status !== 'done'))
+  const start = Math.min(Math.max(0, open - 2), cells.length - MAX_ROWS)
+  return cells.slice(start, start + MAX_ROWS)
+}
+
 /** Greedy word wrap by an average glyph width, ellipsising past maxLines. */
 export function wrap(text: string, width: number, size: number, maxLines: number): string[] {
   const perLine = Math.max(4, Math.floor(width / (size * 0.5)))
@@ -24,14 +50,14 @@ export function wrap(text: string, width: number, size: number, maxLines: number
       line = next
     } else {
       if (line) lines.push(line)
-      line = w.length > perLine ? `${w.slice(0, perLine - 1)}…` : w
+      line = w.length > perLine ? clip(w, perLine) : w
     }
   }
   if (line) lines.push(line)
   if (lines.length > maxLines) {
     const kept = lines.slice(0, maxLines)
     const last = kept[maxLines - 1] ?? ''
-    kept[maxLines - 1] = `${last.slice(0, Math.max(1, perLine - 1)).replace(/[ ,.;:]+$/, '')}…`
+    kept[maxLines - 1] = Array.from(last).length < perLine ? `${last.replace(/[ ,.;:]+$/, '')}…` : clip(last, perLine)
     return kept
   }
   return lines
@@ -44,7 +70,7 @@ const text = (s: string, o: T): string =>
 const fill = (v: string): string => `style="fill:var(${v})"`
 
 function node(s: SliceView, cx: number, cy: number): string {
-  const tip = `<title>Slice ${esc(s.id)} · ${esc(s.title)}</title>`
+  const tip = `<title>Slice ${esc(clip(s.id, 20))} · ${esc(clip(s.title, 120))}</title>`
   if (s.status === 'done') {
     return (
       `<g>${tip}<circle cx="${cx}" cy="${cy}" r="8" ${fill('--dA')}/>` +
@@ -67,7 +93,10 @@ function node(s: SliceView, cx: number, cy: number): string {
 function mapPart(f: FeatureView, curWave: number, waves: number[]): { svg: string; h: number } {
   const done = f.slices.filter(s => s.status === 'done').length
   const total = Math.max(1, f.slices.length)
-  const tallest = Math.max(1, ...waves.map(w => f.slices.filter(s => s.wave === w).length))
+  const shown = windowOf(waves, curWave)
+  const cellsOf = (w: number) => rowsOf(f.slices.filter(s => s.wave === w))
+  const tallest = Math.max(1, ...shown.map(w => cellsOf(w).length))
+  const isCut = shown.some(w => f.slices.filter(s => s.wave === w).length > MAX_ROWS)
   const R = 26
   const C = 2 * Math.PI * R
   const frac = done / total
@@ -81,37 +110,46 @@ function mapPart(f: FeatureView, curWave: number, waves: number[]): { svg: strin
     text(`${done} of ${f.slices.length} slices done`, { x: 76, y: 50, size: 12, fill: '--mut' })
 
   const padX = 26
-  const step = waves.length > 1 ? Math.min(46, (W - padX * 2) / (waves.length - 1)) : 0
-  const trackW = step * (waves.length - 1)
+  const step = shown.length > 1 ? Math.min(46, (W - padX * 2) / (shown.length - 1)) : 0
+  const trackW = step * (shown.length - 1)
   const x0 = (W - trackW) / 2
   const top = 104
   const rowH = 24
-  const baseY = top + (tallest - 1) * rowH + 38
+  const baseY = top + (tallest - 1 + (isCut ? 1 : 0)) * rowH + 38
 
   let doneUpTo = x0
-  for (const [i, w] of waves.entries()) {
+  for (const [i, w] of shown.entries()) {
     const cells = f.slices.filter(s => s.wave === w)
     if (cells.length && cells.every(s => s.status === 'done')) doneUpTo = x0 + i * step
   }
   let body =
     `<line x1="${x0}" y1="${top}" x2="${x0 + trackW}" y2="${top}" style="stroke:var(--trk)" stroke-width="2"/>` +
     (doneUpTo > x0 ? `<line x1="${x0}" y1="${top}" x2="${doneUpTo}" y2="${top}" style="stroke:var(--dA)" stroke-width="3" stroke-linecap="round"/>` : '')
-  for (const [i, w] of waves.entries()) {
+  for (const [i, w] of shown.entries()) {
     const cx = x0 + i * step
     const isNow = w === curWave
     if (isNow) {
       body += `<rect x="${cx - 17}" y="${top - 22}" width="34" height="${baseY + 10 - (top - 22)}" rx="12" fill-opacity="0.55" style="stroke:var(--nA);fill:var(--nH)" stroke-opacity="0.6"/>`
     }
-    f.slices.filter(s => s.wave === w).forEach((s, j) => {
+    const all = f.slices.filter(s => s.wave === w).length
+    const vis = cellsOf(w)
+    vis.forEach((s, j) => {
       body += node(s, cx, top + j * rowH)
     })
+    if (all > vis.length) {
+      body += text(`+${all - vis.length}`, { x: cx, y: top + vis.length * rowH - 2, size: 10, fill: '--mut', anchor: 'middle' })
+    }
     body += text(`W${w}`, { x: cx, y: baseY, size: 11, weight: isNow ? 600 : 400, fill: isNow ? '--nA' : '--mut', anchor: 'middle' })
   }
-  const here = waves.indexOf(curWave)
+  const here = shown.indexOf(curWave)
   if (here >= 0) {
     body += `<path d="M${x0 + here * step - 5} ${top - 34} h10 l-5 7 z" style="fill:var(--nA)"><animate attributeName="opacity" values="1;0.35;1" dur="1.8s" repeatCount="indefinite"/></path>`
   }
-  return { svg: header + body, h: baseY + 22 }
+  const cut = shown.length < waves.length
+  if (cut) {
+    body += text(`Waves ${shown[0]}–${shown[shown.length - 1]} of ${waves.length}`, { x: W / 2, y: baseY + 20, size: 10, fill: '--mut', anchor: 'middle' })
+  }
+  return { svg: header + body, h: baseY + (cut ? 30 : 22) }
 }
 
 const pretty = (s: string): string => s.replace(/_/g, ' ')
@@ -183,7 +221,7 @@ function small(label: string, s: SliceView | undefined, kind: 'd' | 'x', x: numb
   } else {
     body += text('—', { x: x + 12, y: y + 40, size: 12, fill: i })
   }
-  const tip = s ? `<title>Slice ${esc(s.id)} · ${esc(s.title)}</title>` : ''
+  const tip = s ? `<title>Slice ${esc(clip(s.id, 20))} · ${esc(clip(s.title, 120))}</title>` : ''
   return `<g>${tip}<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" ${fill(f)}${kind === 'x' ? ' fill-opacity="0.9"' : ''}/>${body}</g>`
 }
 
@@ -222,8 +260,9 @@ export function buildMap(f: FeatureView, mode: ColorMode = 'auto'): string {
       : mode === 'night'
         ? `.p{${NIGHT}}`
         : `.p{${DAY}}@media (prefers-color-scheme:dark){.p{${NIGHT}}}`
-  return (
+  const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${y}" width="${W}" height="${y}">` +
     `<style>${css}</style><g class="p">${m.svg}${cards.length ? `<g>${cards}</g>` : ''}</g></svg>`
-  )
+  // The Svg element refuses markup over 131072 characters: drop the hover tooltips first.
+  return svg.length > SVG_LIMIT ? svg.replace(/<title>[^<]*<\/title>/g, '') : svg
 }

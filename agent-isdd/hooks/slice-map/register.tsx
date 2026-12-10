@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
 import type { FeatureView, SliceMapView, SliceView } from '../../types'
-import { buildFeature, slugOf, stateField } from './parse'
+import { buildFeature, isActiveState, slugOf } from './parse'
 import { buildMap } from './svg'
 import type { ColorMode } from './svg'
 
@@ -11,7 +11,8 @@ const EMPTY: SliceMapView = { feature: null, featureCount: 0, note: 'Looking for
 
 // Change the tag when SliceMapView's fields change: older stored values are declined.
 const view = atom({ plugin: 'agent-isdd', key: 'sliceMapView' } as const, EMPTY, { shape: 'view-1' })
-const pick = atom({ plugin: 'agent-isdd', key: 'sliceMapPick' } as const, 0, { shape: 'pick-1' })
+// The feature the person stepped to, by its spec folder (a position would shift when a rescan reorders).
+const pick = atom({ plugin: 'agent-isdd', key: 'sliceMapPick' } as const, '', { shape: 'pick-2' })
 
 const SCAN_MS = 30_000
 const POLL_MS = 3_000
@@ -26,6 +27,9 @@ const S = {
   mode: 'auto' as ColorMode,
   candidates: [] as Candidate[],
   scannedAt: 0,
+  scoped: 0,
+  stamp: '',
+  isOpened: false,
   lastJson: '',
   isBusy: false,
 }
@@ -46,20 +50,39 @@ async function mtime($: any, path: string): Promise<number> {
   }
 }
 
+async function exists($: any, path: string): Promise<boolean> {
+  try {
+    return (await $.fs.exists(path)) as boolean
+  } catch {
+    return false
+  }
+}
+
 /** Same slug rule as hooks/sdd_memory.py project_slug: the git toplevel, non-alphanumerics to "-". */
 async function repoRoot($: any, cwd: string): Promise<string> {
   let dir = cwd
   for (let i = 0; i < 40 && dir && dir !== '/'; i++) {
-    if (await $.fs.exists(`${dir}/.git`)) return dir
+    if (await exists($, `${dir}/.git`)) return dir
     dir = dir.slice(0, dir.lastIndexOf('/')) || '/'
   }
   return cwd
 }
 
+/** The plugin's data folder, as hooks get it (a module's own env does not carry it). */
+async function dataDir($: any): Promise<string> {
+  try {
+    return String(((await $.process.hookEnv()) as Record<string, string>).CLAUDE_PLUGIN_DATA ?? '').trim()
+  } catch {
+    return ''
+  }
+}
+
 async function scan($: any): Promise<void> {
   // Same store as the rest of agent-isdd: the shared_memory_root option, else the plugin data dir.
-  const data = ((await $.env.get('CLAUDE_PLUGIN_DATA')) ?? '').trim()
-  const root = S.root || data
+  // A shared_memory_root of "~/..." is expanded the way path_resolution.py does.
+  const home = S.root.startsWith('~') ? String((await $.env.get('HOME')) ?? '') : ''
+  const root = (home ? home + S.root.slice(1) : S.root) || (await dataDir($))
+  S.scoped = 0
   if (!root) {
     S.candidates = []
     S.note = 'Set the shared_memory_root option so the pane can find your specs.'
@@ -91,9 +114,8 @@ async function scan($: any): Promise<void> {
           .filter(f => f.kind === 'dir')
           .map(async f => {
             const dir = `${base}/${project}/spec/${f.name}`
-            const state = await text($, `${dir}/workflow-state.md`)
-            if (!state || stateField(state, 'Workflow Status') === 'Complete') return
-            if (!(await $.fs.exists(`${dir}/tasks/tasks.md`))) return
+            if (!isActiveState(await text($, `${dir}/workflow-state.md`))) return
+            if (!(await exists($, `${dir}/tasks/tasks.md`))) return
             const t = Math.max(await mtime($, `${dir}/impl-progress.json`), await mtime($, `${dir}/workflow-state.md`))
             found.push({ dir, slug: f.name, mtime: t })
           }),
@@ -101,6 +123,7 @@ async function scan($: any): Promise<void> {
     }),
   )
   S.candidates = found.sort((a, b) => b.mtime - a.mtime)
+  S.scoped = scoped.length ? found.length : 0
 }
 
 async function refresh($: any): Promise<void> {
@@ -109,22 +132,32 @@ async function refresh($: any): Promise<void> {
   try {
     const now = (await $.clock.now()) as number
     if (now - S.scannedAt > SCAN_MS) {
+      S.scannedAt = now // before the scan: a failing scan is retried at the next interval, not every tick
       await scan($)
-      S.scannedAt = now
+      // Open the pane unasked only where this repo has an active feature.
+      if (S.scoped > 0 && !S.isOpened) {
+        S.isOpened = true
+        void $.ui.open({ id: PANE, title: 'Slice map' })
+      }
     }
-    const index = Math.min(await read($, pick), Math.max(0, S.candidates.length - 1))
-    const chosen = S.candidates[index]
+    const wanted = await read($, pick)
+    const chosen = S.candidates.find(c => c.dir === wanted) ?? S.candidates[0]
     let next: SliceMapView
     if (!chosen) {
+      S.stamp = ''
       next = { feature: null, featureCount: 0, note: S.note || 'No active isdd feature with a tasks.md found.' }
     } else {
-      const [tasks, progress, state, t] = await Promise.all([
+      // Only re-read and re-parse when one of the three files changed.
+      const stats = await Promise.all(['tasks/tasks.md', 'impl-progress.json', 'workflow-state.md'].map(f => mtime($, `${chosen.dir}/${f}`)))
+      const stamp = `${chosen.dir}|${S.candidates.length}|${stats.join('|')}`
+      if (stamp === S.stamp && S.lastJson !== '') return
+      S.stamp = stamp
+      const [tasks, progress, state] = await Promise.all([
         text($, `${chosen.dir}/tasks/tasks.md`),
         text($, `${chosen.dir}/impl-progress.json`),
         text($, `${chosen.dir}/workflow-state.md`),
-        mtime($, `${chosen.dir}/impl-progress.json`),
       ])
-      const feature: FeatureView = buildFeature({ slug: chosen.slug, tasks, progress, state, updatedAt: t })
+      const feature: FeatureView = buildFeature({ slug: chosen.slug, tasks, progress, state, updatedAt: stats[1] ?? 0 })
       next = { feature, featureCount: S.candidates.length, note: '' }
     }
     const json = JSON.stringify(next)
@@ -138,9 +171,14 @@ async function refresh($: any): Promise<void> {
 }
 
 async function cycle($: any, step: number): Promise<void> {
-  const n = Math.max(1, S.candidates.length)
-  await update($, pick, i => (i + step + n) % n)
+  const n = S.candidates.length
+  if (n < 2) return
+  const wanted = await read($, pick)
+  const at = Math.max(0, S.candidates.findIndex(c => c.dir === wanted))
+  const target = S.candidates[(at + step + n) % n]
+  await update($, pick, () => target?.dir ?? '')
   S.lastJson = ''
+  S.stamp = ''
   await refresh($)
 }
 
@@ -152,16 +190,21 @@ export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
     S.cwd = (e as { cwd?: string }).cwd ?? ''
     await $.command.register({ name: 'slices', description: 'Show the slice/wave map for the active isdd feature' })
-    void $.ui.open({ id: PANE, title: 'Slice map' })
-    void refresh($)
-    $.clock.every(POLL_MS, () => refresh($))
+    // No timer in a headless run (nothing draws there); the pane opens by itself once a scan
+    // finds an active feature for this repo, else on /slices.
+    if ((e as { isInteractive?: boolean }).isInteractive !== false) {
+      void refresh($).catch(() => {})
+      $.clock.every(POLL_MS, () => refresh($).catch(() => {}))
+    }
     return next(e)
   })
 
   on('command.run', { command: 'slices' }, async $ => {
     const opened = await $.ui.open({ id: PANE, title: 'Slice map' })
     S.lastJson = ''
-    void refresh($)
+    S.stamp = ''
+    S.scannedAt = 0
+    void refresh($).catch(() => {})
     return {
       text: opened.isPlaced
         ? 'Slice map opened.'
