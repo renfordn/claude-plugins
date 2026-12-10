@@ -94,12 +94,26 @@ test('the terminal pane draws previous, now and next as text', async ($, on) => 
   await ui.unmount()
 })
 
-test('the desktop pane draws the map as one Svg', async ($, on) => {
+test('the desktop pane draws the map as one Svg that scales to the pane, stacked when narrow', async ($, on) => {
   seed(on)
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   const svg = await ui.find({ type: 'Svg' })
   expect(svg).toBeTruthy()
+  // No fixed width: the desktop letterboxes a fixed-size drawing into a small box.
+  expect(svg?.props.width).toBe(undefined)
+  expect(svg?.props.height).toBe(undefined)
+  expect(String(svg?.props.source)).toContain('viewBox="0 0 320 ')
   await ui.unmount()
+})
+
+test('a wide desktop pane gets the wide layout; a minimized widget never does', async ($, on) => {
+  seed(on)
+  const wide = await $.ui.mount({ ...PANE, surface: 'desktop', props: { ...PANE.props, bodyColumns: 90 } })
+  expect(String((await wide.find({ type: 'Svg' }))?.props.source)).toContain('viewBox="0 0 656 ')
+  await wide.unmount()
+  const widget = await $.ui.mount({ ...PANE, surface: 'desktop', props: { ...PANE.props, bodyColumns: 90, placement: 'widget' } })
+  expect(String((await widget.find({ type: 'Svg' }))?.props.source)).toContain('viewBox="0 0 320 ')
+  await widget.unmount()
 })
 
 test('slices in waves before the earliest active wave count as done', () => {
@@ -132,10 +146,48 @@ test('the map is one SVG with the current slice, both palettes in auto, one when
   expect(buildMap(build({ '1': 'refactor_complete', '2': 'refactor_complete', '3': 'refactor_complete', '4': 'refactor_complete' }), 'night')).toContain('<svg')
 })
 
+test('the root scales to its slot: width 100%, no height, the viewBox carrying the aspect', () => {
+  const f = build({ '1': 'refactor_complete', '2': 'green_pause' })
+  for (const wide of [false, true]) {
+    const root = buildMap(f, 'auto', { wide }).match(/^<svg[^>]*>/)?.[0] ?? ''
+    expect(root).toContain('width="100%"')
+    expect(root).not.toContain('height=')
+    expect(root).toMatch(/viewBox="0 0 \d+ \d+"/)
+  }
+})
+
+test('the wide layout puts Done, You are here and Up next in one row across 656', () => {
+  const f = build({ '1': 'refactor_complete', '2': 'green_pause' })
+  const svg = buildMap(f, 'auto', { wide: true })
+  expect(svg).toContain('viewBox="0 0 656 ')
+  // Side cards at the edges, the hero between them, all on one row and of one height.
+  const card = (x: number) => svg.match(new RegExp(`<rect x="${x}" y="([\\d.]+)" width="(\\d+)" height="([\\d.]+)"`))?.slice(1)
+  const [left, mid, right] = [card(0), card(168), card(496)]
+  expect(left && mid && right).toBeTruthy()
+  expect(left?.[1]).toBe('160')
+  expect(mid?.[1]).toBe('320')
+  expect(left?.[0]).toBe(mid?.[0])
+  expect(right?.[0]).toBe(mid?.[0])
+  expect(left?.[2]).toBe(mid?.[2])
+  expect(right?.[2]).toBe(mid?.[2])
+  expect(svg).toContain('Done · slice 1')
+  expect(svg).toContain('Up next · slice 3')
+  // Every card ends inside the drawing.
+  const h = Number(svg.match(/viewBox="0 0 656 (\d+)"/)?.[1])
+  for (const m of svg.matchAll(/<rect x="(\d+)" y="([\d.]+)" width="(\d+)" height="([\d.]+)"/g)) {
+    expect(Number(m[1]) + Number(m[3])).toBeLessThanOrEqual(656)
+    expect(Number(m[2]) + Number(m[4])).toBeLessThanOrEqual(h)
+  }
+  // A finished feature keeps the row.
+  const done = buildMap(build({ '1': 'refactor_complete', '2': 'refactor_complete', '3': 'refactor_complete', '4': 'refactor_complete' }), 'auto', { wide: true })
+  expect(done).toContain('All 4 slices done')
+  expect(done).toContain('<rect x="168" y=')
+})
+
 test('no tag in the SVG repeats an attribute (it would not parse)', () => {
   const f = build({ '1': 'refactor_complete', '2': 'green_pause' })
   for (const mode of ['auto', 'day', 'night'] as const) {
-    for (const tag of buildMap(f, mode).match(/<[a-zA-Z][^>]*>/g) ?? []) {
+    for (const tag of (buildMap(f, mode) + buildMap(f, mode, { wide: true })).match(/<[a-zA-Z][^>]*>/g) ?? []) {
       const names = [...tag.matchAll(/\s([a-zA-Z:-]+)="/g)].map(m => m[1])
       expect(new Set(names).size).toBe(names.length)
     }

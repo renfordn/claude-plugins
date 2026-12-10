@@ -6,7 +6,11 @@ export type ColorMode = 'auto' | 'day' | 'night'
 const DAY = '--ink:#2d2b33;--mut:#7a7885;--trk:#e3dfd6;--dF:#c9e6e3;--dI:#1f4f4b;--dA:#6fbfb8;--nF:#fbc6b8;--nI:#6a2f1f;--nA:#ef8f77;--nH:#fde0d6;--xF:#dfcbe6;--xI:#50346a;--xA:#b690c8'
 const NIGHT = '--ink:#ece9f5;--mut:#9a97ab;--trk:#2c2b38;--dF:#243f3e;--dI:#cdeeeb;--dA:#7dcdc6;--nF:#4a2f2b;--nI:#fcd9cf;--nA:#f4a08a;--nH:#6a3d34;--xF:#382f4a;--xI:#e6d6ee;--xA:#b99ccc'
 
+// Logical widths: the root scales to the pane (width="100%"), so these set the aspect, not the pixels.
 const W = 320
+const W_WIDE = 656
+const SIDE = 160
+const GAP = 8
 const FONT = 'system-ui,-apple-system,sans-serif'
 
 const esc = (s: string): string =>
@@ -90,7 +94,7 @@ function node(s: SliceView, cx: number, cy: number): string {
 }
 
 /** Header ring and the wave "metro line". Returns the markup and its height. */
-function mapPart(f: FeatureView, curWave: number, waves: number[]): { svg: string; h: number } {
+function mapPart(f: FeatureView, curWave: number, waves: number[], width: number = W): { svg: string; h: number } {
   const done = f.slices.filter(s => s.status === 'done').length
   const total = Math.max(1, f.slices.length)
   const shown = windowOf(waves, curWave)
@@ -110,9 +114,9 @@ function mapPart(f: FeatureView, curWave: number, waves: number[]): { svg: strin
     text(`${done} of ${f.slices.length} slices done`, { x: 76, y: 50, size: 12, fill: '--mut' })
 
   const padX = 26
-  const step = shown.length > 1 ? Math.min(46, (W - padX * 2) / (shown.length - 1)) : 0
+  const step = shown.length > 1 ? Math.min(46, (width - padX * 2) / (shown.length - 1)) : 0
   const trackW = step * (shown.length - 1)
-  const x0 = (W - trackW) / 2
+  const x0 = (width - trackW) / 2
   const top = 104
   const rowH = 24
   const baseY = top + (tallest - 1 + (isCut ? 1 : 0)) * rowH + 38
@@ -147,7 +151,7 @@ function mapPart(f: FeatureView, curWave: number, waves: number[]): { svg: strin
   }
   const cut = shown.length < waves.length
   if (cut) {
-    body += text(`Waves ${shown[0]}–${shown[shown.length - 1]} of ${waves.length}`, { x: W / 2, y: baseY + 20, size: 10, fill: '--mut', anchor: 'middle' })
+    body += text(`Waves ${shown[0]}–${shown[shown.length - 1]} of ${waves.length}`, { x: width / 2, y: baseY + 20, size: 10, fill: '--mut', anchor: 'middle' })
   }
   return { svg: header + body, h: baseY + (cut ? 30 : 22) }
 }
@@ -155,9 +159,7 @@ function mapPart(f: FeatureView, curWave: number, waves: number[]): { svg: strin
 const pretty = (s: string): string => s.replace(/_/g, ' ')
 
 /** Big "You are here" card: header strip, title, description, chips, dependencies. */
-function hero(s: SliceView, f: FeatureView, y: number): { svg: string; h: number } {
-  const x = 0
-  const w = W
+function hero(s: SliceView, f: FeatureView, y: number, x = 0, w = W): { svg: string; h: number } {
   const inner = w - 28
   const title = wrap(s.title, inner, 15, 3)
   const desc = wrap(s.description, inner, 12, 4)
@@ -225,34 +227,47 @@ function small(label: string, s: SliceView | undefined, kind: 'd' | 'x', x: numb
   return `<g>${tip}<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" ${fill(f)}${kind === 'x' ? ' fill-opacity="0.9"' : ''}/>${body}</g>`
 }
 
-export function buildMap(f: FeatureView, mode: ColorMode = 'auto'): string {
+/** `wide` lays the map across the top and the three cards in a row (Done · You are here · Up next). */
+export function buildMap(f: FeatureView, mode: ColorMode = 'auto', opts: { wide?: boolean } = {}): string {
   const waves = [...new Set(f.slices.map(s => s.wave))].sort((a, b) => a - b)
   const byId = new Map(f.slices.map(s => [s.id, s]))
   const current = f.currentIds.map(id => byId.get(id)).filter((s): s is SliceView => !!s)
   const curWave = current[0]?.wave ?? -1
   const prev = f.previousId ? byId.get(f.previousId) : undefined
   const next = f.nextId ? byId.get(f.nextId) : undefined
+  const wide = opts.wide === true
+  const width = wide ? W_WIDE : W
 
-  const m = mapPart(f, curWave, waves)
+  const m = mapPart(f, curWave, waves, width)
   let y = m.h + 8
   let cards = ''
+  const heroX = wide ? SIDE + GAP : 0
+  const heroW = wide ? W_WIDE - 2 * (SIDE + GAP) : W
+  let heroH = 0
   const hero0 = current[0]
   if (hero0) {
-    const hc = hero(hero0, f, y)
+    const hc = hero(hero0, f, y, heroX, heroW)
     cards += hc.svg
-    y += hc.h + 10
+    heroH = hc.h
   } else if (f.slices.length) {
     cards +=
-      `<rect x="0" y="${y}" width="${W}" height="60" rx="14" ${fill('--dF')}/>` +
-      text(`All ${f.slices.length} slices done`, { x: 14, y: y + 26, size: 15, weight: 600, fill: '--dI' }) +
-      text('Ready to close out the feature.', { x: 14, y: y + 46, size: 12, fill: '--dI' })
-    y += 70
+      `<rect x="${heroX}" y="${y}" width="${heroW}" height="60" rx="14" ${fill('--dF')}/>` +
+      text(`All ${f.slices.length} slices done`, { x: heroX + 14, y: y + 26, size: 15, weight: 600, fill: '--dI' }) +
+      text('Ready to close out the feature.', { x: heroX + 14, y: y + 46, size: 12, fill: '--dI' })
+    heroH = 60
   }
-  const half = (W - 10) / 2
-  const lines = (s?: SliceView) => (s ? wrap(s.title, half - 24, 12, 3).length : 1)
-  const sh = 40 + Math.max(lines(prev), lines(next)) * 16
-  cards += small('Done', prev, 'd', 0, y, half, sh) + small('Up next', next, 'x', half + 10, y, half, sh)
-  y += sh + 4
+  const lines = (s: SliceView | undefined, w: number) => (s ? wrap(s.title, w - 24, 12, 3).length : 1)
+  if (wide) {
+    const sh = Math.max(heroH, 40 + Math.max(lines(prev, SIDE), lines(next, SIDE)) * 16)
+    cards += small('Done', prev, 'd', 0, y, SIDE, sh) + small('Up next', next, 'x', W_WIDE - SIDE, y, SIDE, sh)
+    y += sh + 4
+  } else {
+    if (heroH) y += heroH + 10
+    const half = (W - 10) / 2
+    const sh = 40 + Math.max(lines(prev, half), lines(next, half)) * 16
+    cards += small('Done', prev, 'd', 0, y, half, sh) + small('Up next', next, 'x', half + 10, y, half, sh)
+    y += sh + 4
+  }
 
   const css =
     mode === 'day'
@@ -260,8 +275,10 @@ export function buildMap(f: FeatureView, mode: ColorMode = 'auto'): string {
       : mode === 'night'
         ? `.p{${NIGHT}}`
         : `.p{${DAY}}@media (prefers-color-scheme:dark){.p{${NIGHT}}}`
+  // width="100%" and no height: the desktop scales the drawing to the pane's width and keeps the
+  // aspect (a fixed width or height makes it letterbox the drawing into a small box).
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${y}" width="${W}" height="${y}">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${y}" width="100%" preserveAspectRatio="xMinYMin meet">` +
     `<style>${css}</style><g class="p">${m.svg}${cards.length ? `<g>${cards}</g>` : ''}</g></svg>`
   // The Svg element refuses markup over 131072 characters: drop the hover tooltips first.
   return svg.length > SVG_LIMIT ? svg.replace(/<title>[^<]*<\/title>/g, '') : svg

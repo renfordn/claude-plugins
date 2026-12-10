@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-10
+
+### Fixed
+- Slice map pane: the drawing now scales to the pane's width. It was handed to the desktop at a fixed 320 px, which letterboxes a tall drawing into a short box, so the map came out about 100 px wide. The SVG root is `width="100%"` with no height (the viewBox carries the aspect) and the `Svg` element has no fixed size.
+
+### Changed
+- Slice map pane: panes 56 columns and wider get a wide layout, the wave map across the top and Done · You are here · Up next in one row (656 logical units), so a wide pane shows everything without scrolling; narrower panes and the minimized widget keep the stacked layout.
+
 ## [0.10.0] - 2026-12-10
 
 ### Added
