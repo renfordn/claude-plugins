@@ -122,5 +122,8 @@
         ]
       }
     ]
-  }
+  },
+  "modules": [
+    "./slice-map/register.tsx"
+  ]
 }

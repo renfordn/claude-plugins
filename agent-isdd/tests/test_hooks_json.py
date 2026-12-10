@@ -114,5 +114,15 @@ class Release2HooksRegisteredTests(unittest.TestCase):
         self.assertEqual(hooks[0].get("timeout"), 5)
 
 
+    def test_slice_map_module_is_listed_beside_the_command_hooks(self):
+        """The slice-map pane is a hooks module: it sits in the same hooks.json as the command
+        hooks, and the file it names must exist (a missing module would silently not load)."""
+        config = _load()
+        self.assertIn("./slice-map/register.tsx", config.get("modules", []))
+        for rel in config["modules"]:
+            self.assertTrue(os.path.isfile(os.path.join(os.path.dirname(HOOKS_JSON), rel)), rel)
+        self.assertIn("SessionStart", config["hooks"])  # command hooks are unaffected
+
+
 if __name__ == "__main__":
     unittest.main()

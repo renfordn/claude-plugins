@@ -67,6 +67,7 @@ invalid. Cross-feature file caching via agent-nelly can skip re-reading files on
 - `/isdd-init` — first-run onboarding for a new project.
 - `/isdd-board-sync` — verify the Plan Board against local state, resync stale records in one batch, prune orphaned and superseded cards after confirmation.
 - `/isdd-memory` — view or migrate this project's central memory (redirects to `agent-nelly`).
+- `/slices` — open the slice map pane (Claude desktop and VS Code draw a graphic map, the terminal a text one): progress ring, wave-by-wave map, a "You are here" card, and the previous and next slice for the active feature. A hooks module in `hooks/slice-map/`; `slice_map_color_mode` forces day or night.
 
 ## Risk levels
 

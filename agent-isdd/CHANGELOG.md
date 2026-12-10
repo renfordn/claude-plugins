@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-10
+
+### Added
+- Slice map pane (`/slices`, a hooks module in `hooks/slice-map/`): a side pane that shows where you are in the active feature's slices and waves. A progress ring, a wave-by-wave map with a node per slice (pulsing on the one running), a "You are here" card (title, description, wave, kind, risk, phase, dependencies, parallel slices), and the previous and next slice. Reads `tasks/tasks.md`, `impl-progress.json` and `workflow-state.md` from the same store as the rest of the plugin (`shared_memory_root`, else the plugin data dir), preferring the current repo's features; ◀ ▶ switch between active features. Dusk pastel palette that follows the system day/night setting (`slice_map_color_mode` forces day or night); the terminal gets a text version. Slices in waves before the earliest running wave count as done, since `impl-progress.json` only holds what agent reports touched.
+
 ## [0.7.0] - 2026-12-03
 
 ### Added
