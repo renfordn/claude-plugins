@@ -18,7 +18,7 @@ INTEROP = "references/interop-agent-tdd.md"
 COACH = "skills/isdd-coach/SKILL.md"
 CHECKPOINT = "skills/spec-driven-development/references/code-reviewer-checkpoint.md"
 REWIND_REF = "skills/workflow-manager/references/rewind-and-rollback.md"
-REWIND_CMD = "commands/isdd-rewind.md"
+REWIND_CMD = "skills/isdd-rewind/SKILL.md"
 
 
 def test_f2_user_mode_still_slices_via_agent_tdd():

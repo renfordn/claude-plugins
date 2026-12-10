@@ -63,6 +63,10 @@ class CompleteGuardTests(unittest.TestCase):
         sp = feature(self.tmp, fb="Accepted via AskUserQuestion: 1, 3: user waived")
         self.assertIsNone(complete_guard.evaluate(edit(sp), state_path=sp))
 
+    def test_allows_with_decision_card_fallback_form(self):
+        sp = feature(self.tmp, fb="Accepted via decision card: 1, 3: user waived")
+        self.assertIsNone(complete_guard.evaluate(edit(sp), state_path=sp))
+
     def test_bare_fallback_text_does_not_count(self):
         sp = feature(self.tmp, fb="skipped, fine")
         self.assertTrue(complete_guard.evaluate(edit(sp), state_path=sp))

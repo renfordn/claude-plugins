@@ -33,7 +33,7 @@ class HooksJsonStructureTests(unittest.TestCase):
         """state_consistency_check.py + phase_task_sync.py were merged into
         post_write_check.py (Fix #5) to halve subprocess spawns per write."""
         config = _load()
-        commands = _commands_for(config, "PostToolUse", "Edit|Write|MultiEdit|NotebookEdit")
+        commands = _commands_for(config, "PostToolUse", "Edit|Write|NotebookEdit")
         self.assertTrue(any("post_write_check.py" in c for c in commands))
         # Old scripts must no longer be wired directly — they are now internal
         # implementation details called from post_write_check.py.
@@ -93,7 +93,7 @@ class Release2HooksRegisteredTests(unittest.TestCase):
         entries = [e for e in config["hooks"]["PreToolUse"]
                    if any("pre_write_dispatch.py" in h["command"] for h in e["hooks"])]
         self.assertEqual(len(entries), 1)
-        self.assertEqual(entries[0]["matcher"], "Write|Edit|MultiEdit|NotebookEdit")
+        self.assertEqual(entries[0]["matcher"], "Write|Edit|NotebookEdit")
         hooks = [h for h in entries[0]["hooks"] if "pre_write_dispatch.py" in h["command"]]
         self.assertEqual(hooks[0].get("timeout"), 5)
 

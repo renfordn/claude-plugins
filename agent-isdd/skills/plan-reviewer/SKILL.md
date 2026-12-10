@@ -1,6 +1,7 @@
 ---
 name: plan-reviewer
 description: Fast, tiered verification of a design/plan doc's claims against the codebase. Trigger on "verify this design", "sanity-check my plan", "review this design doc", "poke holes in this design", or before writing design.md/tasks.md. NOT for designing from scratch.
+user-invocable: false
 ---
 
 # Plan Reviewer
@@ -21,7 +22,7 @@ Do not skip this step by dumping the whole doc on Tier 1 — the point of the sk
 
 ### Step 1 — Tier 1: quick verification (always runs)
 
-Spawn `plan-reviewer-tier1` (Agent tool, `subagent_type: "plan-reviewer-tier1"`) with the numbered claim list. Read/Grep/Glob only, hard budget, fast. Returns a verdict per claim plus `escalate: true` on load-bearing claims that are `contradicted` or `uncertain`.
+Spawn `plan-reviewer-tier1` (Agent tool, `subagent_type: "plan-reviewer-tier1"`) with the numbered claim list. Read/Grep/Glob plus the read-only `LSP` tool, hard budget, fast. LSP is used automatically when a code-intelligence plugin (e.g. `pyright-lsp`, `rust-analyzer-lsp`, `typescript-lsp`) and its language server binary are present; otherwise tiers fall back to text search and behavior is unchanged (LSP is inactive in cloud sessions). Returns a verdict per claim plus `escalate: true` on load-bearing claims that are `contradicted` or `uncertain`.
 
 Run this in the foreground (`run_in_background: false`) if you're about to report back to the user immediately — it should be fast enough (single digit minutes) that this doesn't cost much; otherwise background it.
 

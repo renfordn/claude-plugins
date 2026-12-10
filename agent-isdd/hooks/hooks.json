@@ -2,10 +2,12 @@
   "hooks": {
     "SessionStart": [
       {
+        "matcher": "startup|resume|clear|compact",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/session_start.py\""
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/session_start.py\"",
+            "timeout": 10
           }
         ]
       }
@@ -16,28 +18,33 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/design_spec_gate.py\""
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/design_spec_gate.py\"",
+            "timeout": 10
           },
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/slice_spec_gate.py\""
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/slice_spec_gate.py\"",
+            "timeout": 10
           },
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/before_continue.py\""
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/before_continue.py\"",
+            "timeout": 10
           }
         ]
       },
       {
-        "matcher": "Write|Edit|MultiEdit",
+        "matcher": "Write|Edit",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/memory_slug_guard.py\""
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/memory_slug_guard.py\"",
+            "timeout": 10
           },
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/memory_permission.py\""
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/memory_permission.py\"",
+            "timeout": 10
           }
         ]
       },
@@ -46,12 +53,13 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/commit_audit_gate.py\""
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/commit_audit_gate.py\"",
+            "timeout": 10
           }
         ]
       },
       {
-        "matcher": "Write|Edit|MultiEdit|NotebookEdit",
+        "matcher": "Write|Edit|NotebookEdit",
         "hooks": [
           {
             "type": "command",
@@ -63,11 +71,12 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "matcher": "Edit|Write|NotebookEdit|Bash",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/post_write_check.py\""
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/post_write_check.py\"",
+            "timeout": 10
           }
         ]
       },
@@ -76,7 +85,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/approval.py\""
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/approval.py\"",
+            "timeout": 10
           }
         ]
       }
@@ -86,7 +96,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/stop_check.py\""
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/stop_check.py\"",
+            "timeout": 10
           }
         ]
       }
@@ -96,7 +107,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/subagent_dispatch.py\""
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/subagent_dispatch.py\"",
+            "timeout": 10
           }
         ]
       }
@@ -106,7 +118,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/precompact_snapshot.py\""
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/precompact_snapshot.py\"",
+            "timeout": 10
           }
         ]
       }

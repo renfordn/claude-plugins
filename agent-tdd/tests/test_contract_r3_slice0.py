@@ -24,7 +24,7 @@ def test_evidence_phases_are_declared():
 def test_red_first_guard_registered_with_timeout():
     hooks = json.loads((ROOT / "hooks" / "hooks.json").read_text())["hooks"]["PreToolUse"]
     entry = next(e for e in hooks if "Write" in e.get("matcher", ""))
-    assert entry["matcher"] == "Write|Edit|MultiEdit|NotebookEdit"
+    assert entry["matcher"] == "Write|Edit|NotebookEdit"
     h = entry["hooks"][0]
     assert h["command"].endswith('/hooks/red_first_guard.py"') and h["timeout"] == 5
 

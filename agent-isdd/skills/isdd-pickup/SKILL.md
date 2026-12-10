@@ -7,6 +7,7 @@ description: >
   "what's stalled", "what's on the brief board", "anything blocked?".
 context: fork
 agent: Explore
+user-invocable: false
 ---
 
 # ISDD Session Pickup & Coordinator

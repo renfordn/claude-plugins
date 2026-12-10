@@ -2,10 +2,12 @@
   "hooks": {
     "SessionStart": [
       {
+        "matcher": "startup|resume|clear|compact",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/render_path_hint.py\""
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/render_path_hint.py\"",
+            "timeout": 10
           }
         ]
       }
@@ -15,7 +17,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/checkpoint_optin.py\""
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/checkpoint_optin.py\"",
+            "timeout": 10
           }
         ]
       }
@@ -25,7 +28,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/checkpoint_push.py\""
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/checkpoint_push.py\"",
+            "timeout": 10
           }
         ]
       }

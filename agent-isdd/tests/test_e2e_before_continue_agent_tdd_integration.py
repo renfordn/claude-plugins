@@ -101,7 +101,7 @@ class BeforeContinueAgentTddRollbackRoundtripTests(unittest.TestCase):
             self.assertEqual(rc, 0)
             self.assertIsNotNone(msg)
             self.assertIn("Rollback Pending", msg)
-            self.assertIn("/isdd-rewind Requirements", msg)
+            self.assertIn("rewind to Requirements", msg)
             self.assertIn("Design assumes User model is immutable", msg)
 
     def test_human_relay_marker_uses_explicit_target(self):
@@ -128,7 +128,7 @@ class BeforeContinueAgentTddRollbackRoundtripTests(unittest.TestCase):
                 env_extra={"HOME": home},
             )
             self.assertEqual(rc, 0)
-            self.assertIn("/isdd-rewind Design", msg)
+            self.assertIn("rewind to Design", msg)
             self.assertIn("code-reviewer flagged a design gap", msg)
 
     def test_no_marker_leaves_no_rollback_pending(self):
