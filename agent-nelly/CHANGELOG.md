@@ -1,6 +1,11 @@
 <!-- TDD-SKIP -->
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-10
+
+### Changed
+- `hooks/hooks.json`: SessionStart hook scoped to `startup|resume|clear|compact`; obsolete `MultiEdit` dropped from the Write/Edit matchers.
+
 ### Fixed
 - `nelly_auto_extract.py` now also runs on `PostToolUseFailure` (Bash). A command that exits non-zero fires that event instead of `PostToolUse`, so failing test runs, the main signal it scans for, never reached the hook. It reads the output from `error` and skips interrupts.
 

@@ -1,6 +1,11 @@
 <!-- TDD-SKIP -->
 ## [Unreleased]
 
+## [0.3.8] - 2026-12-10
+
+### Changed
+- `hooks/hooks.json`: SessionStart hook scoped to `startup|resume|clear|compact`; 10 s timeouts on every command hook.
+
 ## [0.3.7] - 2026-11-20
 
 - **Docs**: text "how does X work" questions route to code-reviewer's `feature-finder`; `code-brief` stays the visual option (visual-brief description, INTEROP.md, README).

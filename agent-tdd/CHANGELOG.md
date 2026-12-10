@@ -1,6 +1,11 @@
 <!-- TDD-SKIP -->
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-10
+
+### Changed
+- `hooks/hooks.json`: SessionStart hook scoped to `startup|resume|clear|compact`, 10 s timeouts on every command hook, obsolete `MultiEdit` dropped from the review-gate matcher.
+
 ## [0.10.1] - 2026-12-03
 
 ### Fixed
