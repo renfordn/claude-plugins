@@ -64,6 +64,10 @@ routes them to hidden skills: `spec-driven-development` (start a feature), `isdd
 records in one batch, prune orphaned and superseded cards after confirmation), `isdd-memory` (redirects to
 `agent-nelly`) and `isdd-pickup`. Rewind and board sync ask you to confirm before changing anything.
 
+The one thing agent-isdd draws itself is the slice map pane, opened by itself where the current repo has an active feature or on request:
+
+- `/slices` — the slice map pane (Claude desktop and VS Code draw a graphic map, the terminal a text one): progress ring, wave-by-wave map, a "You are here" card, and the previous and next slice for the active feature. A hooks module in `hooks/slice-map/`; `slice_map_color_mode` forces day or night.
+
 ## Risk levels
 
 `workflow-state.md` records `Risk: low | elevated | high` with a `Risk Reason`. Risk sets depth: **low**
