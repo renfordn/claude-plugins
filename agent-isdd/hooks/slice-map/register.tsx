@@ -137,7 +137,7 @@ async function refresh($: any): Promise<void> {
       // Open the pane unasked only where this repo has an active feature.
       if (S.scoped > 0 && !S.isOpened) {
         S.isOpened = true
-        void $.ui.open({ id: PANE, title: 'Slice map' })
+        void $.ui.open({ id: PANE, title: 'Slice map' }).catch(() => {})
       }
     }
     const wanted = await read($, pick)
@@ -190,12 +190,10 @@ export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
     S.cwd = (e as { cwd?: string }).cwd ?? ''
     await $.command.register({ name: 'slices', description: 'Show the slice/wave map for the active isdd feature' })
-    // No timer in a headless run (nothing draws there); the pane opens by itself once a scan
-    // finds an active feature for this repo, else on /slices.
-    if ((e as { isInteractive?: boolean }).isInteractive !== false) {
-      void refresh($).catch(() => {})
-      $.clock.every(POLL_MS, () => refresh($).catch(() => {}))
-    }
+    // The pane opens by itself once a scan finds an active feature for this repo, else on /slices.
+    // Each tick is a few stat calls; files are re-read only when one changed.
+    void refresh($).catch(() => {})
+    $.clock.every(POLL_MS, () => refresh($).catch(() => {}))
     return next(e)
   })
 

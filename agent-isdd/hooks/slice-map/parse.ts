@@ -11,8 +11,14 @@ export function slugOf(cwd: string): string {
 
 /** `**Key:** value`, also inline (`**Kind:** fix **Risk Tier:** standard`) or pipe-separated. */
 function field(block: string, key: string): string {
-  const m = block.match(new RegExp(`\\*\\*${key}:\\*\\*[ \\t]*([^*|\\n]*)`))
-  return (m?.[1] ?? '').trim()
+  // Only lines that are field lines (start with a bold key), so prose mentioning "**Wave:**" is ignored.
+  const re = new RegExp(`\\*\\*${key}:\\*\\*[ \\t]*([^*|\\n]*)`)
+  for (const line of block.split('\n')) {
+    if (!/^[\s>*-]*\*\*[^*\n]+:\*\*/.test(line)) continue
+    const m = line.match(re)
+    if (m) return (m[1] ?? '').trim()
+  }
+  return ''
 }
 
 function describe(block: string): string {
@@ -136,7 +142,7 @@ export function buildFeature(input: {
   const ids = new Set(current.map(s => s.id))
   const firstIdx = current[0] ? slices.indexOf(current[0]) : slices.length
   const previous = [...slices.slice(0, firstIdx)].reverse().find(s => s.status === 'done')
-  const next = slices.slice(firstIdx + 1).find(s => s.status === 'pending' && !ids.has(s.id))
+  const next = slices.find(s => s.status === 'pending' && !ids.has(s.id))
   return {
     slug: input.slug,
     title: title || stateField(input.state, 'Title') || input.slug,

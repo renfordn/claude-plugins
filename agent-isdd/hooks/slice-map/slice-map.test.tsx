@@ -183,7 +183,7 @@ test('inline and pipe-separated fields stop at the next field', () => {
 test('up next is the first pending slice, even one earlier in the same wave as the running slice', () => {
   const f = feature('## Slice 22c: a\n**Wave:** 1\n\n## Slice 23: b\n**Wave:** 1\n\n## Slice 24: c\n**Wave:** 2\n', { '23': 'green_pause' })
   expect(f.currentIds).toEqual(['23'])
-  expect(f.nextId).toBe('24')
+  expect(f.nextId).toBe('22c')
 })
 
 test('markup in a title, description or dependency is escaped in the SVG', () => {
@@ -213,4 +213,9 @@ test('clip and wrap never cut a character in two', () => {
 test('slugOf matches sdd_memory.project_slug for a repo path', () => {
   expect(slugOf('/Users/jay.nelson/Codebase/Claude-Plugins')).toBe('users-jay-nelson-codebase-claude-plugins')
   expect(slugOf('/x/Repo_A')).toBe('x-repo-a')
+})
+
+test('a prose mention of a field in a description does not override the real field', () => {
+  const f = parseTasks('## Slice 1: x\n**Wave:** 3\n\n### Test Intent\nthe **Wave:** field is read\n')
+  expect(f.slices[0]?.wave).toBe(3)
 })
