@@ -216,6 +216,6 @@ test('slugOf matches sdd_memory.project_slug for a repo path', () => {
 })
 
 test('a prose mention of a field in a description does not override the real field', () => {
-  const f = parseTasks('## Slice 1: x\n**Wave:** 3\n\n### Test Intent\nthe **Wave:** field is read\n')
+  const f = parseTasks('## Slice 1: x\nsee the **Wave:** field below\n**Wave:** 3\n')
   expect(f.slices[0]?.wave).toBe(3)
 })
