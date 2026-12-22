@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-22
+
+### Fixed
+- Slice map pane: the drawing is no longer a thumbnail. An interactive `Svg` is an iframe on the desktop, which stays 300x150 px unless it is given both a width and a height, so 0.10.1's size-less drawing was still shrunk to 150 px tall. The pane now passes both, from its column count and the drawing's aspect.
+
 ## [0.10.1] - 2026-12-10
 
 ### Fixed

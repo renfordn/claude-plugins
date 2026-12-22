@@ -6,7 +6,7 @@ export type ColorMode = 'auto' | 'day' | 'night'
 const DAY = '--ink:#2d2b33;--mut:#7a7885;--trk:#e3dfd6;--dF:#c9e6e3;--dI:#1f4f4b;--dA:#6fbfb8;--nF:#fbc6b8;--nI:#6a2f1f;--nA:#ef8f77;--nH:#fde0d6;--xF:#dfcbe6;--xI:#50346a;--xA:#b690c8'
 const NIGHT = '--ink:#ece9f5;--mut:#9a97ab;--trk:#2c2b38;--dF:#243f3e;--dI:#cdeeeb;--dA:#7dcdc6;--nF:#4a2f2b;--nI:#fcd9cf;--nA:#f4a08a;--nH:#6a3d34;--xF:#382f4a;--xI:#e6d6ee;--xA:#b99ccc'
 
-// Logical widths: the root scales to the pane (width="100%"), so these set the aspect, not the pixels.
+// Logical widths: sizeFor() gives the drawn pixels, so these set the aspect.
 const W = 320
 const W_WIDE = 656
 const SIDE = 160
@@ -227,6 +227,21 @@ function small(label: string, s: SliceView | undefined, kind: 'd' | 'x', x: numb
   return `<g>${tip}<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" ${fill(f)}${kind === 'x' ? ' fill-opacity="0.9"' : ''}/>${body}</g>`
 }
 
+// A desktop column is one "0" of the pane's font, a little over 8 px; the element's own
+// max-width:100% trims any overshoot.
+const COLUMN_PX = 8
+const MAX_PX = 984
+
+/**
+ * The pixels to draw `source` at in a pane `columns` wide. An interactive Svg is an iframe on the
+ * desktop, which never takes its content's size: without both numbers it stays 300x150.
+ */
+export function sizeFor(source: string, columns = 40): { width: number; height: number } {
+  const [, w, h] = source.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/) ?? []
+  const width = Math.min(MAX_PX, Math.max(160, Math.floor(columns * COLUMN_PX)))
+  return { width, height: Math.ceil((width * Number(h ?? 1)) / Number(w ?? 1)) }
+}
+
 /** `wide` lays the map across the top and the three cards in a row (Done · You are here · Up next). */
 export function buildMap(f: FeatureView, mode: ColorMode = 'auto', opts: { wide?: boolean } = {}): string {
   const waves = [...new Set(f.slices.map(s => s.wave))].sort((a, b) => a - b)
@@ -275,8 +290,7 @@ export function buildMap(f: FeatureView, mode: ColorMode = 'auto', opts: { wide?
       : mode === 'night'
         ? `.p{${NIGHT}}`
         : `.p{${DAY}}@media (prefers-color-scheme:dark){.p{${NIGHT}}}`
-  // width="100%" and no height: the desktop scales the drawing to the pane's width and keeps the
-  // aspect (a fixed width or height makes it letterbox the drawing into a small box).
+  // The viewBox carries the aspect; the drawn size comes from sizeFor() on the Svg element.
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${y}" width="100%" preserveAspectRatio="xMinYMin meet">` +
     `<style>${css}</style><g class="p">${m.svg}${cards.length ? `<g>${cards}</g>` : ''}</g></svg>`

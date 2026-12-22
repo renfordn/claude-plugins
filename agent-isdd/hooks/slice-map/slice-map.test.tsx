@@ -99,9 +99,11 @@ test('the desktop pane draws the map as one Svg that scales to the pane, stacked
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   const svg = await ui.find({ type: 'Svg' })
   expect(svg).toBeTruthy()
-  // No fixed width: the desktop letterboxes a fixed-size drawing into a small box.
-  expect(svg?.props.width).toBe(undefined)
-  expect(svg?.props.height).toBe(undefined)
+  // Both sizes, in the drawing's own aspect: the desktop frame is 300x150 px without them,
+  // and a tall drawing letterboxed into that is a thumbnail.
+  const [, vw, vh] = String(svg?.props.source).match(/viewBox="0 0 (\d+) (\d+)"/) ?? []
+  expect(svg?.props.width).toBe(400)
+  expect(svg?.props.height).toBe(Math.ceil((400 * Number(vh)) / Number(vw)))
   expect(String(svg?.props.source)).toContain('viewBox="0 0 320 ')
   await ui.unmount()
 })
@@ -109,7 +111,9 @@ test('the desktop pane draws the map as one Svg that scales to the pane, stacked
 test('a wide desktop pane gets the wide layout; a minimized widget never does', async ($, on) => {
   seed(on)
   const wide = await $.ui.mount({ ...PANE, surface: 'desktop', props: { ...PANE.props, bodyColumns: 90 } })
-  expect(String((await wide.find({ type: 'Svg' }))?.props.source)).toContain('viewBox="0 0 656 ')
+  const drawn = await wide.find({ type: 'Svg' })
+  expect(String(drawn?.props.source)).toContain('viewBox="0 0 656 ')
+  expect(drawn?.props.width).toBe(720)
   await wide.unmount()
   const widget = await $.ui.mount({ ...PANE, surface: 'desktop', props: { ...PANE.props, bodyColumns: 90, placement: 'widget' } })
   expect(String((await widget.find({ type: 'Svg' }))?.props.source)).toContain('viewBox="0 0 320 ')

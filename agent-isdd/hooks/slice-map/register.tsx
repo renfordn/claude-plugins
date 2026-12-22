@@ -3,7 +3,7 @@ import type { Register } from 'claude-code'
 
 import type { FeatureView, SliceMapView, SliceView } from '../../types'
 import { buildFeature, isActiveState, slugOf } from './parse'
-import { buildMap } from './svg'
+import { buildMap, sizeFor } from './svg'
 import type { ColorMode } from './svg'
 
 const PANE = 'slice-map'
@@ -219,10 +219,12 @@ export const register: Register = (on, options) => {
     const model = await read($, view)
     const f = model.feature
     if (!f) return <Text dimColor>{model.note}</Text>
-    // The drawing scales to the pane's width. Past WIDE_COLUMNS the wide layout (map across the
+    // The drawing is sized to the pane's width. Past WIDE_COLUMNS the wide layout (map across the
     // top, three cards in a row) keeps it from growing tall; a minimized widget gets the stacked one.
     const site = e.props as { bodyColumns?: number; placement?: string }
     const wide = site.placement !== 'widget' && (site.bodyColumns ?? 0) >= WIDE_COLUMNS
+    const source = Svg ? buildMap(f, S.mode, { wide }) : ''
+    const size = sizeFor(source, site.bodyColumns)
 
     const byId = new Map(f.slices.map(s => [s.id, s]))
     const current = f.currentIds.map(id => byId.get(id)).filter((s): s is SliceView => !!s)
@@ -256,7 +258,7 @@ export const register: Register = (on, options) => {
       <Box flexDirection="column" gap={1}>
         {Svg ? (
           <Box flexDirection="column">
-            <Svg source={buildMap(f, S.mode, { wide })} alt={`Wave ${waves.indexOf(curWave) + 1} of ${waves.length}, ${done} of ${f.slices.length} slices done`} isInteractive />
+            <Svg source={source} width={size.width} height={size.height} alt={`Wave ${waves.indexOf(curWave) + 1} of ${waves.length}, ${done} of ${f.slices.length} slices done`} isInteractive />
             <Text dimColor>{f.title}</Text>
           </Box>
         ) : (
