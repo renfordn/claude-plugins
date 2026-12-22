@@ -107,8 +107,8 @@ metadata:
   source_plugin: <plugin name, e.g. agent-tdd>
   target_plugin: <plugin name, e.g. orchestrator>
   # --- only present when type: technique (corrected 2026-09-24 -- these
-  #     entries are written directly by hooks/nelly_commit_extract.py,
-  #     hooks/nelly_auto_extract.py, and hooks/nelly_session_end.py, never
+  #     entries are written directly by hooks/nelly_commit_extract.py
+  #     and hooks/nelly_auto_extract.py, never
   #     by an LLM agent; always confidence: inferred, no explicit variant ---
   confidence: inferred                     # REQUIRED for this type; always inferred, never explicit
   seen_count: <integer>                    # commit_extract/auto_extract only -- recurrence count

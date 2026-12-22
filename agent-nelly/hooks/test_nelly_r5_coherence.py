@@ -18,7 +18,6 @@ import build_index  # noqa: E402
 import nelly_freshness  # noqa: E402
 import nelly_memory  # noqa: E402
 import nelly_pending  # noqa: E402
-import nelly_stop_capture  # noqa: E402
 import nelly_store  # noqa: E402
 from research_digest import blob_hash  # noqa: E402
 
@@ -132,44 +131,6 @@ def test_scan_batches_index_updates(repo, monkeypatch):
     assert all(recs[f"fact-{i}"]["stale"] is True for i in range(3))
 
 
-# --- F8: stop capture prompts refresh when a stale record already covers the paths ---
-
-def _stop_out(monkeypatch, capsys, repo, tmp_path, records):
-    d = nelly_memory.memory_dir(str(repo))
-    os.makedirs(d, exist_ok=True)
-    with open(os.path.join(d, "nelly-index.json"), "w") as fh:
-        json.dump(records, fh)
-    answer = "`save()` in src/store.py writes the cache to disk."
-    (repo / "src" / "store.py").write_text("def save(c):\n    pass\n")
-    git(repo, "add", "-A")
-    git(repo, "commit", "-qm", "store")
-    t = tmp_path / "t.jsonl"
-    ev = [{"type": "user", "message": {"role": "user", "content": "How is the cache saved?"}},
-          {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": answer}]}}]
-    t.write_text("\n".join(json.dumps(e) for e in ev) + "\n")
-    payload = {"hook_event_name": "Stop", "session_id": "s", "transcript_path": str(t), "cwd": str(repo),
-               "permission_mode": "default", "stop_hook_active": False}
-    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(payload)))
-    nelly_stop_capture.main()
-    return capsys.readouterr().out
-
-
-def test_stop_capture_prompts_refresh_for_stale_covering_record(tmp_path, repo, monkeypatch, capsys):
-    rec = {"slug": "cache-save", "file_path": "entries/cache-save.md", "type": "project", "stale": True,
-           "stale_paths": ["src/store.py"], "sources": [{"path": "src/store.py", "hash": "x"}]}
-    out = _stop_out(monkeypatch, capsys, repo, tmp_path, [rec])
-    reason = json.loads(out)["reason"]
-    assert " refresh " in reason and "--slug cache-save" in reason and "--paths src/store.py" in reason
-    assert " record " not in reason
-    assert "stale" in reason.splitlines()[0] and "not recorded in memory" not in reason
-    assert "CLAUDE_PLUGIN_DATA=" in reason
-
-
-def test_stop_capture_still_records_when_no_stale_record_covers(tmp_path, repo, monkeypatch, capsys):
-    out = _stop_out(monkeypatch, capsys, repo, tmp_path, [])
-    assert " record " in json.loads(out)["reason"]
-
-
 # --- F5: pending/resolved findings are machine-local ---
 
 @pytest.fixture
@@ -239,10 +200,8 @@ def test_reject_placeholder_helper_is_shared():
 
 def test_read_scalar_unquotes_and_proactive_description_uses_it():
     import nelly_frontmatter
-    import nelly_proactive_surface
     block = 'name: "yes"\ndescription: "save_user: writes to db"\n'
     assert nelly_frontmatter.read_scalar(block, "description") == "save_user: writes to db"
     assert nelly_frontmatter.read_scalar(block, "name") == "yes"
     assert nelly_frontmatter.read_scalar(block, "missing") is None
-    assert nelly_proactive_surface._description("---\n" + block + "---\nB") == "save_user: writes to db"
     assert build_index._parse_frontmatter_block(block)["slug"] == "yes"

@@ -121,8 +121,5 @@ request takes priority.
   model never invokes them. A rollback request (`rollback_pending`, `SDD-ROLLBACK-REQUEST`) is
   surfaced to the user, who runs `/isdd-rewind`.
 - Release 4 reports (`code-reviewer/INTEROP.md` "Release 4 skills and report markers"): a finding
-  re-check `<!--FINDING-RECHECK-REPORT-->` is not a slice review and is never recorded in the `reviewed` map.
-  A skipped pre-push review (`pre-push.json` status `declined`) and a finding with
-  `resolution: declined` (a fix the user turned down) are separate records; neither is ever a
-  Review Fallback, `decision: accept` or a `deferred-defect` follow-up. The pre-push review (`<!--PRE-PUSH-REVIEW-->`) counts as an unscoped review
-  (it emits `<!--CODE-REVIEWER-REPORT-->` with no `REVIEW-SCOPE`), so it never satisfies a slice.
+  with `resolution: declined` (a fix the user turned down) is never a Review Fallback,
+  `decision: accept` or a `deferred-defect` follow-up.

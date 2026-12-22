@@ -19,18 +19,17 @@ Nelly, that's an implementation detail of the SDD plugin, not part of this contr
 
 ## What you get automatically, with zero setup
 
-`hooks/hooks.json` wires Agent Nelly's hooks (`SessionStart`, `SessionEnd`, `PreToolUse`,
+`hooks/hooks.json` wires Agent Nelly's hooks (`SessionStart`, `PreToolUse`,
 `PostToolUse`) **at the plugin level, on install** — not per-consumer. If Agent Nelly is
 installed in a Claude Code session, every session in every project automatically gets the
-following (the `SessionEnd`/`PostToolUse` hooks only maintain Agent Nelly's own index and
-`inferred` entries under its own memory root, and never call an agent):
+following (the `PostToolUse` hook only maintains Agent Nelly's own index under its own memory root and never calls an agent):
 
 - A `SessionStart` announcement of that project's memory root, its captured `Intent` (or a
   "not yet captured" placeholder), and a condensed list of stored entries.
 - `PreToolUse` guardrails that auto-approve writes under the project's own memory directory and
   deny writes into another project's memory directory (path-shape checks only — see
   `hooks/nelly_slug_guard.py` / `hooks/nelly_memory_permission.py`).
-- Automatic, unprompted tool-boundary surfacing: when a `Write`/`Edit`/`MultiEdit` targets a
+- (Removed in 0.9.0: the automatic tool-boundary surfacing hook `nelly_proactive_surface.py`; the text that follows describes the retired behaviour.) When a `Write`/`Edit`/`MultiEdit` targets a
   file path that a stored `file-relevance` or `error-prevention` entry names (via that entry's
   `paths:` index field), `hooks/nelly_proactive_surface.py` surfaces a one-line
   `permissionDecisionReason` nudge referencing that entry — with no flag, no explicit ask, and
@@ -224,7 +223,7 @@ file no longer exists (and the path from `metadata.files` and the MEMORY.md `pat
 `cwd`), not to `cwd`. Briefs and proactive surfacing show stale
 entries as "(stale: recheck <paths>)".
 
-**Capture (R18).** The Stop hook `hooks/nelly_stop_capture.py` asks at most once per turn for
+**Capture (R18).** (Removed in 0.9.0: the Stop hook `nelly_stop_capture.py` is gone; the text below describes the retired behaviour.) It asked at most once per turn for
 one brief recording pass when the final answer states a clear source-linked finding (a behaviour
 verb plus an existing repo path or indexed symbol, no hedge, no question) that is not already
 recorded. A finding on an uncommitted or untracked file is not prompted: the hook writes it to
@@ -236,7 +235,7 @@ most 2 ready (committed bytes match) and 2 changed findings at SessionStart; `ne
 resolve <id> verified --evidence <text> --cwd <repo-root>` promotes (only when ready); with
 `dismissed` instead it dismisses; both archive to `resolved-findings/` (local too). `nelly_pending.py add --cwd <repo-root> --summary <text> --paths <paths>`
 queues a finding by hand and prints `{"id"}`. When every path of a finding is already covered by a
-STALE entry, the Stop hook asks for a `refresh` of that entry instead of a new `record`. Exit codes: 0 ok, 2 usage, 3 refused (verified but not ready, no
+STALE entry, the retired Stop hook asked for a `refresh` of that entry instead of a new `record`. Exit codes: 0 ok, 2 usage, 3 refused (verified but not ready, no
 evidence, or invalid add), 4 unknown id, 5 plugin data dir unavailable. `NELLY_CAPTURE=off`, plan mode, or a user prompt saying not to save
 memory disables the prompt.
 
@@ -328,7 +327,7 @@ Agent Nelly requires no other plugin to function, and no other plugin requires A
 (or any other plugin) installed. Conversely, installing Agent Nelly never breaks a project that
 doesn't use it — its `SessionStart` hook has no effect beyond an informational context string,
 its `PreToolUse` guardrails only ever apply to writes underneath its own memory root, and its
-`PostToolUse`/`SessionEnd` hooks only ever write underneath that same root.
+`PostToolUse` hook only ever writes underneath that same root.
 
 ## Structured lookups for a consumer that can't call agent-nelly at all
 

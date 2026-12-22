@@ -1,6 +1,12 @@
 <!-- TDD-SKIP -->
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-22
+
+### Removed
+- Pre-push offer hook (`hooks/pre_push_offer.py`, `hooks.json`), `references/pre-push.md` and `pre-push.json` state. Native `/code-review` covers whole-diff review before a push. The plugin now declares no hooks.
+- Finding re-check machinery: `scripts/recheck.py`, `references/recheck.md`, the `finding-verifier` re-check mode, the `FINDING-RECHECK-REPORT` marker and `recheck.json` state. A fresh review or native `/code-review` covers re-checking a fix.
+
 ## [0.6.3] - 2026-11-22
 
 ### Changed

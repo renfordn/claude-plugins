@@ -66,7 +66,7 @@ these lines to the brief:
   report with the line `<!--REVIEW-SCOPE: slice=<ID>-->` before `<!--CODE-REVIEWER-REPORT-->`, so
   the caller can match the report to the slice. `<ID>` matches `\d+[A-Za-z0-9]*`; one review may
   cover several slices as a comma-separated list (`slice=2,3`). A run whose brief carries a
-  `Review scope:` line never counts as the unscoped pre-push review, even if its report forgot the
+  `Review scope:` line never counts as an unscoped review, even if its report forgot the
   scope marker.
 - `Review cwd: <path>`: the worktree to review in (the reviewer reads and diffs there).
 
@@ -248,27 +248,10 @@ agent-isdd's review tracking never count them as a slice review.
 |---|---|---|
 | `feature-finder` skill: facts, locations, traces and impact, every claim tagged observed / inferred / unverified, memory only aims searches, no review findings | forked read-only Explore context | `<!--FEATURE-FINDER-REPORT-->` |
 | `bug-investigation` skill: bounded hypothesis testing for a defect or error, no edits | `bug-investigator` agent (read-only), then `finding-verifier` challenges the leading hypothesis | `<!--BUG-INVESTIGATION-REPORT-->` |
-| Re-check of one finding after its fix (≤3 passes, `scripts/recheck.py`) | `finding-verifier` in re-check mode | `<!--FINDING-RECHECK-REPORT-->` |
-| Pre-push whole-diff review, offered by `hooks/pre_push_offer.py` when HEAD is unreviewed | the `code-reviewer` skill on the outgoing diff | `<!--PRE-PUSH-REVIEW-->` |
 
 Every report marker above is the first line of its report (after a `REVIEW-SCOPE` line only for
 the reviewer). Bug-investigation hypotheses use ids `H1`, `H2`, … and only the leading one goes to
-`finding-verifier`. The pre-push review is a normal unscoped `code-reviewer` run (it emits
-`<!--CODE-REVIEWER-REPORT-->`, so it counts as an unscoped review, e.g. for agent-tdd's sole-open
-gate); `<!--PRE-PUSH-REVIEW-->` heads only the main thread's summary to the user.
-
-State files, both under `<git dir>/code-review/` (beside `findings.json`):
-
-- `recheck.json` (written by `scripts/recheck.py`): `{"F2": {"finding": {...}, "base": "<sha>",
-  "passes": [{"outcome", "evidence", "new_evidence", "at"}], "status": "open|resolved|stopped",
-  "stop_reason": null}}`.
-- `pre-push.json` (written by `hooks/pre_push_offer.py`): `{"<head sha>": {"status":
-  "offered|reviewed|declined", "at": "..."}}`. `reviewed` is recorded by the same hook on
-  SubagentStop when an unscoped `code-reviewer` report (no `REVIEW-SCOPE` line) finishes with no
-  open gating finding, keyed by the HEAD of the report's `Review cwd: <path>` line, else the stop's
-  `cwd`; or explicitly by `pre_push_offer.py mark-reviewed`. A push chained after a commit/merge in
-  the same command is keyed `chained:<pre-command HEAD>`. Only pre-push.json counts as reviewed
-  (REVIEW-HISTORY.md is not read).
+`finding-verifier`.
 
 findings.json findings carry a stable `id` and a `resolution` (`open | resolved | declined |
 accepted`). A declined fix is never accepted risk: it is not `decision: accept`, not a

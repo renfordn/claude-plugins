@@ -126,20 +126,6 @@ def test_slug_guard_leaves_local_store_alone_without_shared_root(roots):
     assert decision(proc) is None
 
 
-def test_hotspots_stay_machine_local(roots):
-    os.makedirs(roots["cwd"])
-    touched = os.path.join(roots["cwd"], "a.py")
-    open(touched, "w").close()
-    proc = run("nelly_hotspot_tracker.py",
-               payload={"tool_name": "Read", "tool_input": {"file_path": touched}, "cwd": roots["cwd"]},
-               roots=roots)
-    assert proc.returncode == 0
-    local = os.path.join(roots["data"], "agent-nelly-memory", slug(roots["cwd"]), "hotspots.json")
-    shared = os.path.join(roots["shared"], "agent-nelly-memory", slug(roots["cwd"]), "hotspots.json")
-    assert os.path.isfile(local)
-    assert not os.path.exists(shared)
-
-
 def test_session_start_scaffolds_root_and_rebuilds_index(roots):
     mem = os.path.join(roots["shared"], "agent-nelly-memory", slug(roots["cwd"]))
     os.makedirs(os.path.join(mem, "entries"))

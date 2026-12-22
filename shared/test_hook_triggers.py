@@ -20,7 +20,7 @@ import tempfile
 import pytest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PLUGINS = ["agent-isdd", "agent-nelly", "agent-tdd", "code-reviewer", "focus-ux"]
+PLUGINS = ["agent-isdd", "agent-nelly", "agent-tdd", "focus-ux"]
 
 # Events documented at https://code.claude.com/docs/en/hooks (checked 2026-12-07).
 KNOWN_EVENTS = {
@@ -127,17 +127,9 @@ FIRES = [
     ("agent-tdd", "SubagentStop", "agent-tdd:agent-TDD", ["tdd_subagent_stop.py", "review_gate.py"]),
     ("agent-tdd", "SessionStart", "startup", ["tdd_session_start.py"]),
     ("agent-nelly", "PreToolUse", "Write", ["nelly_schema_guard.py", "nelly_slug_guard.py", "nelly_summary_guard.py",
-                                            "nelly_digest_guard.py", "nelly_memory_permission.py",
-                                            "nelly_proactive_surface.py"]),
+                                            "nelly_digest_guard.py", "nelly_memory_permission.py"]),
     ("agent-nelly", "PreToolUse", "Bash", ["nelly_delete_guard.py"]),
-    ("agent-nelly", "PostToolUse", "Bash", ["nelly_auto_extract.py", "nelly_commit_extract.py"]),
-    ("agent-nelly", "PostToolUseFailure", "Bash", ["nelly_auto_extract.py"]),
-    ("agent-nelly", "PostToolUse", "Read", ["nelly_hotspot_tracker.py"]),
-    ("agent-nelly", "PostToolUse", "Write", ["nelly_index_update.py", "nelly_hotspot_tracker.py"]),
-    ("agent-nelly", "SessionEnd", "other", ["nelly_session_end.py"]),
-    ("agent-nelly", "Stop", "", ["nelly_stop_capture.py"]),
-    ("code-reviewer", "PreToolUse", "Bash", ["pre_push_offer.py"]),
-    ("code-reviewer", "SubagentStop", "code-reviewer:code-reviewer", ["pre_push_offer.py"]),
+    ("agent-nelly", "PostToolUse", "Write", ["nelly_index_update.py"]),
     ("focus-ux", "SessionStart", "resume", ["render_path_hint.py"]),
     ("focus-ux", "UserPromptSubmit", "", ["checkpoint_optin.py"]),
     ("focus-ux", "Stop", "", ["checkpoint_push.py"]),
@@ -153,10 +145,6 @@ SILENT = [
     ("agent-tdd", "SessionStart", "fork"),
     ("agent-nelly", "PreToolUse", "Read"),
     ("agent-nelly", "PostToolUse", "Grep"),
-    ("agent-nelly", "PostToolUseFailure", "Write"),
-    ("agent-nelly", "PostToolUseFailure", "Read"),
-    ("code-reviewer", "PreToolUse", "Write"),
-    ("code-reviewer", "PreToolUse", "Edit"),
     ("focus-ux", "SessionStart", "fork"),
 ]
 

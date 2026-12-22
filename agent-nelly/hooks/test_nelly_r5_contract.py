@@ -15,7 +15,7 @@ import nelly_session_start
 
 ROOT = Path(__file__).resolve().parent.parent
 HOOKS = ROOT / "hooks"
-NEW_HOOKS = ("nelly_stop_capture.py", "nelly_schema_guard.py", "nelly_delete_guard.py",
+NEW_HOOKS = ("nelly_schema_guard.py", "nelly_delete_guard.py",
              "nelly_freshness.py", "nelly_pending.py")
 DESCRIPTION_CAP = 2200  # total of the 4 agent descriptions (0.6.7: 3298; 0.7.0: 2076)
 
@@ -56,7 +56,6 @@ def test_every_hook_has_a_timeout():
 def test_new_hooks_registered():
     cmds = {(e, m, os.path.basename(h["command"].split('/hooks/')[-1].strip('"')))
             for e, m, h in _hook_entries()}
-    assert ("Stop", None, "nelly_stop_capture.py") in cmds
     assert ("PreToolUse", "Write|Edit", "nelly_schema_guard.py") in cmds
     assert ("PreToolUse", "Bash", "nelly_delete_guard.py") in cmds
 

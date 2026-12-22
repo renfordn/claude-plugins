@@ -45,19 +45,6 @@ Every finding id from the brief appears exactly once.
 - **Hypotheses** (from `bug-investigation`): ids are `H1`, `H2`, …; the brief normally carries
   only the leading hypothesis. Treat each as a finding. Its `file`/`line` may be absent; test the claimed mechanism, look for counterevidence, and remember
   that temporal overlap is not causation. Same outcomes and report as above.
-- **Re-check** (brief says `Re-check: <id>`, from `scripts/recheck.py`): one prior finding plus the
-  implementer's response diff and its direct tests, plus `Previous evidence:` lines from earlier
-  passes. Never widen the scope. First line, literally: `<!--FINDING-RECHECK-REPORT-->` (never the
-  verifier or reviewer marker), then one fenced block:
-
-  ```json
-  {"id": "F2", "outcome": "still-open", "evidence": "one line", "new_evidence": true}
-  ```
-
-  `outcome` is `resolved`, `still-open`, `partially-resolved` or `needs-detailed-review` (use it
-  for a blocker, a needed return to an earlier phase, or an approval boundary). `new_evidence` is
-  false when nothing differs from the `Previous evidence:` lines.
-
 ## Guardrails
 
 - Default to skepticism, not agreement. "Looks right" is not a reason to uphold; say what you

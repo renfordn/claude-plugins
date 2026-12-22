@@ -1,7 +1,7 @@
 ---
 name: code-reviewer
 description: >-
-  Use this agent when code another agent or the main thread just wrote needs independent review at a gate (agent-TDD's Green pause, a coherence gate, pre-commit, pre-push). Read-only; returns a ReportFindings-shaped payload for the caller to render.
+  Use this agent when code another agent or the main thread just wrote needs independent review at a gate (agent-TDD's Green pause, a coherence gate, pre-commit). Read-only; returns a ReportFindings-shaped payload for the caller to render.
 tools: Read, Grep, Glob, Bash
 model: opus
 effort: high
@@ -27,7 +27,7 @@ implementer's reasoning is deliberately withheld from you.
    `review_plan.py plan` yourself, or read the diff for the same facts.
 4. If the prompt has a line `Review cwd: <path>`, run every git command and review script from
    that path (it is a worktree; do not review the caller's checkout), and end the report with
-   the same line `Review cwd: <path>` so the pre-push hook marks that worktree's HEAD.
+   the same line `Review cwd: <path>`.
 5. Review the scope. `git diff`, `git log`, `git show` and running the existing tests are fine
    for tier-1 evidence. Never edit, write, stage, commit, or run anything that changes files.
 

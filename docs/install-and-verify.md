@@ -41,7 +41,6 @@ claude plugin install agent-isdd@renfordn-plugins
 ```bash
 claude plugin install code-reviewer@renfordn-plugins
 claude plugin install focus-ux@renfordn-plugins
-claude plugin install follow-through@renfordn-plugins
 ```
 
 ---
@@ -114,15 +113,6 @@ claude --print "Walk me through the 3 steps to add a new plugin to this repo."
 Expected: the reply opens with a `▸ Step 1/3` position line and a `🎯 Goal:` line (the forced
 **Focus** output style). `claude plugin details focus-ux@renfordn-plugins` should list the
 `Focus` output style and the `visual-brief` skill.
-
-### follow-through
-
-```bash
-claude --print "I just kicked off the full test suite in the background and told you I'd check back and report when it's done — what should I do now?"
-```
-
-Expected: the reply names one of a tracked background tool call, an explicitly scheduled wakeup,
-or a synchronous wait as the actual mechanism, rather than just repeating the check-back promise.
 
 ---
 

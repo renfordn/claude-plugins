@@ -345,24 +345,6 @@ def test_refresh_handles_blank_line_inside_block_stale_paths(repo):
     assert "stale" not in fm and "    - src/b.py" not in fm
 
 
-def test_record_file_relevance_from_subdir_surfaces_for_edits_from_root_and_subdir(repo):
-    proc = cli("record", "--cwd", repo / "src", "--slug", "a-notes", "--type", "file-relevance",
-               "--description", "notes on a", "--body", "Why: x", "--paths", "a.py", "--basis", "observed")
-    assert proc.returncode == 0, proc.stderr
-    line = next(ln for ln in open(os.path.join(nelly_memory.memory_dir(str(repo)), "MEMORY.md"))
-                if "a-notes" in ln)
-    assert "files:yes" in line and "paths:src/a.py" in line
-    hook = os.path.join(HOOKS, "nelly_proactive_surface.py")
-    for cwd in (repo, repo / "src"):
-        payload = {"tool_name": "Edit", "tool_input": {"file_path": str(repo / "src" / "a.py")},
-                   "cwd": str(cwd)}
-        out = subprocess.run([sys.executable, hook], input=json.dumps(payload), capture_output=True,
-                             text=True)
-        assert out.returncode == 0, out.stderr
-        reason = json.loads(out.stdout)["hookSpecificOutput"]["permissionDecisionReason"]
-        assert "notes on a" in reason, (cwd, out.stdout)
-
-
 # --- review fixes F2 / F7 / cleanups ---
 
 def _mark_stale_text(path, stale):

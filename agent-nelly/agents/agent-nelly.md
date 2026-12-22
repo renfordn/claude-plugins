@@ -17,8 +17,8 @@ command routes to the `nelly-maintenance` agent instead (see
 `references/nelly-import.md`/`nelly-staleness.md`/`nelly-consolidation.md`)
 — together, you two are the only *LLM agents* that ever read a raw entry file or
 write under the memory root. **Corrected 2026-09-24**: this used to claim "nothing else in this
-plugin does," which is false — `hooks/nelly_auto_extract.py`, `hooks/nelly_commit_extract.py`,
-and `hooks/nelly_session_end.py` are documented, deliberate exceptions: plain deterministic
+plugin does," which is false — `hooks/nelly_auto_extract.py`, and `hooks/nelly_commit_extract.py`
+are documented, deliberate exceptions: plain deterministic
 scripts with no way to invoke an LLM agent, so they write `inferred`-confidence entries
 (`error-prevention` or `technique` type) directly via `nelly_memory.py`'s own helpers rather than
 going through you (see `nelly_auto_extract.py`'s own docstring for the full rationale). They
@@ -426,7 +426,7 @@ to evaluate, never raw caller text:
 2. Code-derived fact: never hand-write it. Committed files: run
    `CLAUDE_PLUGIN_DATA="${CLAUDE_PLUGIN_DATA}" python3 "${CLAUDE_PLUGIN_ROOT}/scripts/nelly_evidence.py" record --cwd <repo-root> --slug <name> --type <type> --description <text> --body <text> --paths <paths> --basis observed`
    via `Bash` when those are set in your environment, else the absolute env prefix
-   command printed by SessionStart or the Stop hook. Uncommitted files: the same
+   command printed by SessionStart. Uncommitted files: the same
    prefix with `hooks/nelly_pending.py add --cwd <repo-root> --summary <text> --paths <paths>`;
    stop there. `record` writes the entry, hashes, `MEMORY.md` line and index; go to step 6.
 3. Non-code fact only (hand-written): set `metadata.last_referenced` to today

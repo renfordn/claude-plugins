@@ -103,4 +103,4 @@ def test_agent_nelly_new_fact_uses_record_and_pending_for_code_facts():
 def test_new_fact_step_2_does_not_rely_on_the_sessionstart_line():
     t = _read("agents", "agent-nelly.md").split("### Recording a new fact", 1)[1].split("### Recording new facts", 1)[0]
     assert 'CLAUDE_PLUGIN_DATA="${CLAUDE_PLUGIN_DATA}" python3 "${CLAUDE_PLUGIN_ROOT}/scripts/nelly_evidence.py" record' in t
-    assert "Stop hook" in t
+    assert "printed by SessionStart" in t and "Stop hook" not in t
