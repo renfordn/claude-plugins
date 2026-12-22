@@ -1,6 +1,11 @@
 <!-- TDD-SKIP -->
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-22
+
+### Removed
+- Unregistered the automatic capture hooks that duplicate Claude Code's native auto-memory and ran on every tool call or session end: `nelly_auto_extract`, `nelly_commit_extract`, `nelly_stop_capture`, `nelly_session_end`, `nelly_proactive_surface`, `nelly_hotspot_tracker`. Memory is now written only on request through the `agent-nelly` agent. Store-integrity guards, the index updater and the SessionStart brief stay. The hook modules remain on disk for now because scripts and tests import them; deleting them is follow-up work.
+
 ## [0.7.1] - 2026-12-10
 
 ### Changed
