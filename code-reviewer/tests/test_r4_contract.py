@@ -17,7 +17,7 @@ TOTAL_DESCRIPTION_CAP = 2450
 MODELS = {"code-reviewer": ("opus", "high"), "finding-verifier": ("opus", "medium"),
           "bug-investigator": ("opus", "medium")}
 MARKERS = ("<!--FEATURE-FINDER-REPORT-->", "<!--BUG-INVESTIGATION-REPORT-->",
-           "<!--FINDING-RECHECK-REPORT-->", "<!--PRE-PUSH-REVIEW-->")
+           "<!--FINDING-RECHECK-REPORT-->")
 
 
 def _fm(path):
@@ -103,7 +103,7 @@ def test_findings_resolution_and_id_validated():
 def test_skill_example_has_resolution_and_mode_pointers():
     text = (ROOT / "skills" / "code-reviewer" / "SKILL.md").read_text()
     assert '"resolution"' in text
-    assert "references/recheck.md" in text and "references/pre-push.md" in text
+    assert "references/recheck.md" in text 
 
 
 def test_headless_passes_declared_model(tmp_path):
@@ -118,17 +118,16 @@ def test_headless_passes_declared_model(tmp_path):
     assert "--model" in args and args[args.index("--model") + 1] == "opus"
 
 
-def test_first_class_declares_hooks_present():
+def test_first_class_declares_hooks_absent():
     data = json.loads((ROOT / ".claude-plugin" / "first-class.json").read_text())
-    assert "hooks" not in data.get("declared_absent", [])
+    assert "hooks" in data.get("declared_absent", [])
+    assert not (ROOT / "hooks").exists()
 
 
 def test_contract_amendments_after_slice0_review():
     interop = (ROOT / "INTEROP.md").read_text()
-    for needle in ("pre-push.json", "recheck.json", "unscoped review", "SubagentStop", "H1", "first line"):
+    for needle in ("recheck.json", "unscoped review", "H1", "first line"):
         assert needle in interop, needle
-    hooks = json.loads((ROOT / "hooks" / "hooks.json").read_text())["hooks"]
-    assert any("pre_push_offer.py" in h["command"] for e in hooks.get("SubagentStop", []) for h in e["hooks"])
     verifier = (ROOT / "agents" / "finding-verifier.md").read_text()
     assert "Previous evidence:" in verifier and "```json" in verifier.split("Re-check", 1)[1]
 

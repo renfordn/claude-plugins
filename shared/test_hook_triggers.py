@@ -20,7 +20,7 @@ import tempfile
 import pytest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PLUGINS = ["agent-isdd", "agent-nelly", "agent-tdd", "code-reviewer", "focus-ux"]
+PLUGINS = ["agent-isdd", "agent-nelly", "agent-tdd", "focus-ux"]
 
 # Events documented at https://code.claude.com/docs/en/hooks (checked 2026-12-07).
 KNOWN_EVENTS = {
@@ -136,8 +136,6 @@ FIRES = [
     ("agent-nelly", "PostToolUse", "Write", ["nelly_index_update.py", "nelly_hotspot_tracker.py"]),
     ("agent-nelly", "SessionEnd", "other", ["nelly_session_end.py"]),
     ("agent-nelly", "Stop", "", ["nelly_stop_capture.py"]),
-    ("code-reviewer", "PreToolUse", "Bash", ["pre_push_offer.py"]),
-    ("code-reviewer", "SubagentStop", "code-reviewer:code-reviewer", ["pre_push_offer.py"]),
     ("focus-ux", "SessionStart", "resume", ["render_path_hint.py"]),
     ("focus-ux", "UserPromptSubmit", "", ["checkpoint_optin.py"]),
     ("focus-ux", "Stop", "", ["checkpoint_push.py"]),
@@ -155,8 +153,6 @@ SILENT = [
     ("agent-nelly", "PostToolUse", "Grep"),
     ("agent-nelly", "PostToolUseFailure", "Write"),
     ("agent-nelly", "PostToolUseFailure", "Read"),
-    ("code-reviewer", "PreToolUse", "Write"),
-    ("code-reviewer", "PreToolUse", "Edit"),
     ("focus-ux", "SessionStart", "fork"),
 ]
 
