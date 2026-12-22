@@ -66,8 +66,7 @@ completed-feature summaries it's handed. Reports go to `consolidation-reports/`,
 `${CLAUDE_PLUGIN_DATA}` is local disk, separate for every plugin identity (`@inline` vs. a marketplace
 install) and for every machine. Set the optional **`shared_memory_root`** plugin option (via `/config`)
 to a directory every machine can see, ideally a git repo you pull and push. agent-nelly then keeps
-`agent-nelly-memory/` there instead. Set the same value for agent-isdd. `hotspots.json` stays local,
-and `nelly-index.json` is rebuilt from `entries/` at SessionStart. See
+`agent-nelly-memory/` there instead. Set the same value for agent-isdd. `nelly-index.json` is rebuilt from `entries/` at SessionStart. See
 [`docs/shared-memory-root.md`](../docs/shared-memory-root.md) for setup, sync, and migrating existing
 memory with the repo-root `scripts/merge_plugin_data.py`.
 

@@ -16,8 +16,7 @@ import review_plan  # noqa: E402
 TOTAL_DESCRIPTION_CAP = 2450
 MODELS = {"code-reviewer": ("opus", "high"), "finding-verifier": ("opus", "medium"),
           "bug-investigator": ("opus", "medium")}
-MARKERS = ("<!--FEATURE-FINDER-REPORT-->", "<!--BUG-INVESTIGATION-REPORT-->",
-           "<!--FINDING-RECHECK-REPORT-->")
+MARKERS = ("<!--FEATURE-FINDER-REPORT-->", "<!--BUG-INVESTIGATION-REPORT-->")
 
 
 def _fm(path):
@@ -73,14 +72,6 @@ def test_interop_documents_release4_markers():
         assert m in text, m
 
 
-def test_verifier_has_recheck_mode():
-    text = (ROOT / "agents" / "finding-verifier.md").read_text()
-    assert "<!--FINDING-RECHECK-REPORT-->" in text
-    for outcome in ("resolved", "still-open", "partially-resolved", "needs-detailed-review"):
-        assert outcome in text
-    assert "hypothes" in text.lower()
-
-
 def test_reviewer_reuses_finding_ids():
     text = (ROOT / "agents" / "code-reviewer.md").read_text()
     assert "reuse" in text.lower() and "findings.json" in text
@@ -103,7 +94,6 @@ def test_findings_resolution_and_id_validated():
 def test_skill_example_has_resolution_and_mode_pointers():
     text = (ROOT / "skills" / "code-reviewer" / "SKILL.md").read_text()
     assert '"resolution"' in text
-    assert "references/recheck.md" in text 
 
 
 def test_headless_passes_declared_model(tmp_path):
@@ -126,10 +116,8 @@ def test_first_class_declares_hooks_absent():
 
 def test_contract_amendments_after_slice0_review():
     interop = (ROOT / "INTEROP.md").read_text()
-    for needle in ("recheck.json", "unscoped review", "H1", "first line"):
+    for needle in ("unscoped review", "H1", "first line"):
         assert needle in interop, needle
-    verifier = (ROOT / "agents" / "finding-verifier.md").read_text()
-    assert "Previous evidence:" in verifier and "```json" in verifier.split("Re-check", 1)[1]
 
 
 def test_validate_rejects_duplicate_and_trailing_ids():

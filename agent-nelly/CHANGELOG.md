@@ -1,6 +1,11 @@
 <!-- TDD-SKIP -->
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-22
+
+### Removed
+- Deleted the four hook modules that 0.8.0 unregistered and their tests: `nelly_stop_capture`, `nelly_session_end`, `nelly_hotspot_tracker`, `nelly_proactive_surface`. `nelly_auto_extract` and `nelly_commit_extract` stay because `scripts/nelly_populate_from_git.py` imports them. Some comments and INTEROP prose still describe the retired hooks.
+
 ## [0.8.0] - 2026-12-22
 
 ### Removed

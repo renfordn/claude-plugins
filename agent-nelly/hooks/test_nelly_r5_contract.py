@@ -15,7 +15,7 @@ import nelly_session_start
 
 ROOT = Path(__file__).resolve().parent.parent
 HOOKS = ROOT / "hooks"
-NEW_HOOKS = ("nelly_stop_capture.py", "nelly_schema_guard.py", "nelly_delete_guard.py",
+NEW_HOOKS = ("nelly_schema_guard.py", "nelly_delete_guard.py",
              "nelly_freshness.py", "nelly_pending.py")
 DESCRIPTION_CAP = 2200  # total of the 4 agent descriptions (0.6.7: 3298; 0.7.0: 2076)
 

@@ -288,33 +288,6 @@ def test_auto_extract_identical_entry_leaves_no_sidecar(cwd, env):
     assert _conflicts(mem) == []
 
 
-def test_session_end_existing_different_entry_goes_to_conflicts(cwd, env, tmp_path):
-    mem = _memory_dir(cwd, env)
-    slugs = _handoff_slugs()  # this minute and the next, in case the clock rolls over
-    originals = {}
-    for slug in slugs:
-        originals[slug] = OTHER_CONTENT.format(slug=slug)
-        _write(os.path.join(mem, "entries", slug + ".md"), originals[slug])
-    _stale_index(mem)
-    proc = _run_hook(SESSION_END_HOOK, _session_end_payload(cwd, _transcript(tmp_path, cwd)), env)
-    assert proc.returncode == 0 and "Traceback" not in proc.stderr, proc.stderr
-    for slug in slugs:
-        assert _read(os.path.join(mem, "entries", slug + ".md")) == originals[slug]
-    sidecars = _conflicts(mem)
-    assert len(sidecars) == 1, sidecars
-    assert any(sidecars[0].startswith(f"entries--{s}.") for s in slugs), sidecars
-    assert "Session handoff:" in _read(os.path.join(mem, "conflicts", sidecars[0]))
-
-
-def test_session_end_missing_entry_is_written_without_sidecar(cwd, env, tmp_path):
-    mem = _memory_dir(cwd, env)
-    proc = _run_hook(SESSION_END_HOOK, _session_end_payload(cwd, _transcript(tmp_path, cwd)), env)
-    assert proc.returncode == 0, proc.stderr
-    written = [n for n in os.listdir(os.path.join(mem, "entries")) if n.startswith("session-handoff-")]
-    assert len(written) == 1
-    assert _conflicts(mem) == []
-
-
 # ---------------------------------------------------------------------------
 # Test Intent 3: MEMORY.md lines -- no lost lines, no duplicates
 # ---------------------------------------------------------------------------
@@ -400,21 +373,6 @@ def test_commit_extract_store_locked_exits_zero_without_unlocked_write(cwd, env,
     assert not os.path.exists(os.path.join(mem, "entries", COMMIT_SLUG + ".md")), \
         "entry written while another process held the store lock"
     _assert_parked(mem, COMMIT_SLUG, "Add store-safe writer")
-
-
-def test_session_end_store_locked_exits_zero_without_unlocked_write(cwd, env, tmp_path, hold_lock):
-    mem = _memory_dir(cwd, env)
-    hold_lock(mem)
-    proc = _run_hook(SESSION_END_HOOK, _session_end_payload(cwd, _transcript(tmp_path, cwd)), env)
-    assert proc.returncode == 0
-    assert "Traceback" not in proc.stderr and "StoreLocked" not in proc.stderr, proc.stderr
-    entries = os.path.join(mem, "entries")
-    written = [n for n in os.listdir(entries) if n.startswith("session-handoff-")] \
-        if os.path.isdir(entries) else []
-    assert written == [], "handoff written while another process held the store lock"
-    sidecars = _conflicts(mem)
-    assert len(sidecars) == 1 and sidecars[0].startswith("entries--session-handoff-"), sidecars
-    assert "Session handoff:" in _read(os.path.join(mem, "conflicts", sidecars[0]))
 
 
 # ---------------------------------------------------------------------------

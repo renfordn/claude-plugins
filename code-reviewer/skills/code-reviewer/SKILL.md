@@ -110,8 +110,6 @@ Ids are stable across passes (reuse an earlier finding's id for the same issue).
 `open`, `resolved`, `declined` or `accepted`; a declined fix is never `accepted` risk, never
 `decision: accept` and never a `deferred-defect` follow-up.
 
-Re-checking one finding after its fix: `references/recheck.md`.
-
 ## Parameters
 
 Callers pass `review_level` (`Quick | Standard | Deep | Ultra`, default `Standard`) and other optional

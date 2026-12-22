@@ -248,17 +248,10 @@ agent-isdd's review tracking never count them as a slice review.
 |---|---|---|
 | `feature-finder` skill: facts, locations, traces and impact, every claim tagged observed / inferred / unverified, memory only aims searches, no review findings | forked read-only Explore context | `<!--FEATURE-FINDER-REPORT-->` |
 | `bug-investigation` skill: bounded hypothesis testing for a defect or error, no edits | `bug-investigator` agent (read-only), then `finding-verifier` challenges the leading hypothesis | `<!--BUG-INVESTIGATION-REPORT-->` |
-| Re-check of one finding after its fix (≤3 passes, `scripts/recheck.py`) | `finding-verifier` in re-check mode | `<!--FINDING-RECHECK-REPORT-->` |
 
 Every report marker above is the first line of its report (after a `REVIEW-SCOPE` line only for
 the reviewer). Bug-investigation hypotheses use ids `H1`, `H2`, … and only the leading one goes to
 `finding-verifier`.
-
-State files, both under `<git dir>/code-review/` (beside `findings.json`):
-
-- `recheck.json` (written by `scripts/recheck.py`): `{"F2": {"finding": {...}, "base": "<sha>",
-  "passes": [{"outcome", "evidence", "new_evidence", "at"}], "status": "open|resolved|stopped",
-  "stop_reason": null}}`.
 
 findings.json findings carry a stable `id` and a `resolution` (`open | resolved | declined |
 accepted`). A declined fix is never accepted risk: it is not `decision: accept`, not a
